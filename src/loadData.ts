@@ -1,6 +1,6 @@
 import type { Bundle } from "./contracts";
 export async function loadData(): Promise<Bundle> {
-  const response = await fetch("/data/bundle.json");
+  const response = await fetch(import.meta.env.BASE_URL + "data/bundle.json");
   if (!response.ok) throw new Error("交通データ取得失敗");
   const b = await response.json();
   if (

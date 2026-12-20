@@ -36,5 +36,7 @@ test("ローカルのデータだけを取得", async () => {
   const mock = vi.fn(async () => Response.json(fixture));
   vi.stubGlobal("fetch", mock);
   expect(await loadData()).toEqual(fixture);
-  expect(mock).toHaveBeenCalledWith("/data/bundle.json");
+  expect(mock).toHaveBeenCalledWith(
+    import.meta.env.BASE_URL + "data/bundle.json",
+  );
 });
