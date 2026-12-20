@@ -1,0 +1,352 @@
+{
+  "mode": "demo",
+  "points": [
+    {
+      "id": "0",
+      "name": "モデル出発地",
+      "kind": "facility",
+      "lng": 140.32,
+      "lat": 38.24,
+      "district": "A"
+    },
+    {
+      "id": "1",
+      "name": "南町停留所",
+      "kind": "stop",
+      "lng": 140.322,
+      "lat": 38.241,
+      "district": "A"
+    },
+    {
+      "id": "2",
+      "name": "病院前",
+      "kind": "stop",
+      "lng": 140.32399999999998,
+      "lat": 38.242000000000004,
+      "district": "A"
+    },
+    {
+      "id": "3",
+      "name": "市民病院",
+      "kind": "facility",
+      "lng": 140.326,
+      "lat": 38.243,
+      "district": "A"
+    },
+    {
+      "id": "4",
+      "name": "スーパー",
+      "kind": "facility",
+      "lng": 140.328,
+      "lat": 38.244,
+      "district": "A"
+    },
+    {
+      "id": "5",
+      "name": "趣味の教室",
+      "kind": "facility",
+      "lng": 140.32999999999998,
+      "lat": 38.245000000000005,
+      "district": "A"
+    },
+    {
+      "id": "6",
+      "name": "交流室",
+      "kind": "facility",
+      "lng": 140.332,
+      "lat": 38.246,
+      "district": "A"
+    },
+    {
+      "id": "7",
+      "name": "市場前",
+      "kind": "stop",
+      "lng": 140.334,
+      "lat": 38.247,
+      "district": "A"
+    },
+    {
+      "id": "8",
+      "name": "公民館前",
+      "kind": "stop",
+      "lng": 140.33599999999998,
+      "lat": 38.248000000000005,
+      "district": "A"
+    }
+  ],
+  "paths": [
+    {
+      "id": "p0",
+      "date": "2026-12-22",
+      "from": "0",
+      "to": "3",
+      "rides": [
+        {
+          "tripId": "t0",
+          "line": "モデル線",
+          "from": "1",
+          "to": "2",
+          "dep": 570,
+          "arr": 580,
+          "sourceId": "demo"
+        }
+      ],
+      "walkM": [120, 240],
+      "fare": 300,
+      "reservation": "none",
+      "geometryId": "p0"
+    },
+    {
+      "id": "p1",
+      "date": "2026-12-22",
+      "from": "3",
+      "to": "0",
+      "rides": [
+        {
+          "tripId": "t1",
+          "line": "モデル線",
+          "from": "2",
+          "to": "1",
+          "dep": 710,
+          "arr": 730,
+          "sourceId": "demo"
+        }
+      ],
+      "walkM": [240, 120],
+      "fare": 300,
+      "reservation": "none",
+      "geometryId": "p1"
+    },
+    {
+      "id": "p2",
+      "date": "2026-12-22",
+      "from": "3",
+      "to": "0",
+      "rides": [
+        {
+          "tripId": "t2",
+          "line": "モデル線",
+          "from": "2",
+          "to": "1",
+          "dep": 840,
+          "arr": 860,
+          "sourceId": "demo"
+        }
+      ],
+      "walkM": [240, 120],
+      "fare": 300,
+      "reservation": "none",
+      "geometryId": "p2"
+    },
+    {
+      "id": "p3",
+      "date": "2026-12-22",
+      "from": "0",
+      "to": "4",
+      "rides": [
+        {
+          "tripId": "t3",
+          "line": "モデル線",
+          "from": "1",
+          "to": "7",
+          "dep": 530,
+          "arr": 535,
+          "sourceId": "demo"
+        }
+      ],
+      "walkM": [120, 240],
+      "fare": 200,
+      "reservation": "none",
+      "geometryId": "p3"
+    },
+    {
+      "id": "p4",
+      "date": "2026-12-22",
+      "from": "4",
+      "to": "0",
+      "rides": [
+        {
+          "tripId": "t4",
+          "line": "モデル線",
+          "from": "7",
+          "to": "1",
+          "dep": 600,
+          "arr": 620,
+          "sourceId": "demo"
+        }
+      ],
+      "walkM": [240, 120],
+      "fare": 200,
+      "reservation": "none",
+      "geometryId": "p4"
+    },
+    {
+      "id": "p5",
+      "date": "2026-12-22",
+      "from": "0",
+      "to": "5",
+      "rides": [
+        {
+          "tripId": "t5",
+          "line": "モデル線",
+          "from": "1",
+          "to": "8",
+          "dep": 750,
+          "arr": 765,
+          "sourceId": "demo"
+        }
+      ],
+      "walkM": [120, 240],
+      "fare": 250,
+      "reservation": "none",
+      "geometryId": "p5"
+    },
+    {
+      "id": "p6",
+      "date": "2026-12-22",
+      "from": "5",
+      "to": "0",
+      "rides": [
+        {
+          "tripId": "t6",
+          "line": "モデル線",
+          "from": "8",
+          "to": "1",
+          "dep": 880,
+          "arr": 900,
+          "sourceId": "demo"
+        }
+      ],
+      "walkM": [240, 120],
+      "fare": 250,
+      "reservation": "none",
+      "geometryId": "p6"
+    }
+  ],
+  "coverage": [
+    {
+      "date": "2026-12-22",
+      "from": "0",
+      "to": "3",
+      "state": "covered",
+      "note": "架空ダイヤ"
+    },
+    {
+      "date": "2026-12-22",
+      "from": "3",
+      "to": "0",
+      "state": "covered",
+      "note": "架空ダイヤ"
+    },
+    {
+      "date": "2026-12-22",
+      "from": "0",
+      "to": "4",
+      "state": "covered",
+      "note": "架空ダイヤ"
+    },
+    {
+      "date": "2026-12-22",
+      "from": "4",
+      "to": "0",
+      "state": "covered",
+      "note": "架空ダイヤ"
+    },
+    {
+      "date": "2026-12-22",
+      "from": "0",
+      "to": "5",
+      "state": "covered",
+      "note": "架空ダイヤ"
+    },
+    {
+      "date": "2026-12-22",
+      "from": "5",
+      "to": "0",
+      "state": "covered",
+      "note": "架空ダイヤ"
+    }
+  ],
+  "visits": [
+    {
+      "id": "v0",
+      "name": "交流室での園芸教室",
+      "tags": ["園芸"],
+      "date": "2026-12-22",
+      "start": 735,
+      "end": 780,
+      "fixed": true,
+      "minStay": 45,
+      "pointId": "6",
+      "fromPoint": "3",
+      "toStop": "2",
+      "walkInM": 96,
+      "walkOutM": 96,
+      "fee": 100,
+      "sourceId": "demo",
+      "booking": "none"
+    },
+    {
+      "id": "v1",
+      "name": "交流室での園芸教室",
+      "tags": ["園芸"],
+      "date": "2026-12-22",
+      "start": 735,
+      "end": 900,
+      "fixed": true,
+      "minStay": 45,
+      "pointId": "6",
+      "fromPoint": "3",
+      "toStop": "2",
+      "walkInM": 96,
+      "walkOutM": 96,
+      "fee": 100,
+      "sourceId": "demo",
+      "booking": "none"
+    }
+  ],
+  "sources": [
+    {
+      "id": "demo",
+      "title": "開発用の架空例",
+      "url": "https://example.invalid/",
+      "license": "fixture",
+      "checkedOn": "2026-12-21",
+      "validUntil": null
+    }
+  ],
+  "samples": [
+    {
+      "personId": "a",
+      "district": "A",
+      "purpose": "通院",
+      "timeBand": "午前",
+      "reason": "wait_limit",
+      "monthlyCount": 2
+    },
+    {
+      "personId": "a",
+      "district": "A",
+      "purpose": "通院",
+      "timeBand": "午後",
+      "reason": "wait_limit",
+      "monthlyCount": 2
+    },
+    {
+      "personId": "b",
+      "district": "A",
+      "purpose": "通院",
+      "timeBand": "午前",
+      "reason": "unknown",
+      "monthlyCount": 2
+    },
+    {
+      "personId": "c",
+      "district": "A",
+      "purpose": "通院",
+      "timeBand": "午前",
+      "reason": "ok",
+      "monthlyCount": 2
+    }
+  ]
+}

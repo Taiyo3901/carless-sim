@@ -1,0 +1,376 @@
+{
+  "$ref": "#/definitions/Bundle",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Bundle": {
+      "additionalProperties": false,
+      "properties": {
+        "coverage": {
+          "items": {
+            "$ref": "#/definitions/Coverage"
+          },
+          "type": "array"
+        },
+        "mode": {
+          "enum": [
+            "demo",
+            "verified"
+          ],
+          "type": "string"
+        },
+        "paths": {
+          "items": {
+            "$ref": "#/definitions/Path"
+          },
+          "type": "array"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/definitions/Point"
+          },
+          "type": "array"
+        },
+        "samples": {
+          "items": {
+            "$ref": "#/definitions/Sample"
+          },
+          "type": "array"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/definitions/Source"
+          },
+          "type": "array"
+        },
+        "visits": {
+          "items": {
+            "$ref": "#/definitions/Visit"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "mode",
+        "points",
+        "paths",
+        "coverage",
+        "visits",
+        "sources",
+        "samples"
+      ],
+      "type": "object"
+    },
+    "Coverage": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "covered",
+            "partial",
+            "missing"
+          ],
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "date",
+        "from",
+        "to",
+        "state",
+        "note"
+      ],
+      "type": "object"
+    },
+    "Path": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "type": "string"
+        },
+        "fare": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "from": {
+          "type": "string"
+        },
+        "geometryId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "reservation": {
+          "enum": [
+            "none",
+            "required",
+            "unknown"
+          ],
+          "type": "string"
+        },
+        "rides": {
+          "items": {
+            "$ref": "#/definitions/Ride"
+          },
+          "type": "array"
+        },
+        "to": {
+          "type": "string"
+        },
+        "walkM": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "date",
+        "from",
+        "to",
+        "rides",
+        "walkM",
+        "fare",
+        "reservation",
+        "geometryId"
+      ],
+      "type": "object"
+    },
+    "Point": {
+      "additionalProperties": false,
+      "properties": {
+        "district": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "lng",
+        "lat",
+        "district"
+      ],
+      "type": "object"
+    },
+    "Ride": {
+      "additionalProperties": false,
+      "properties": {
+        "arr": {
+          "type": "number"
+        },
+        "dep": {
+          "type": "number"
+        },
+        "from": {
+          "type": "string"
+        },
+        "line": {
+          "type": "string"
+        },
+        "sourceId": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "tripId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tripId",
+        "line",
+        "from",
+        "to",
+        "dep",
+        "arr",
+        "sourceId"
+      ],
+      "type": "object"
+    },
+    "Sample": {
+      "additionalProperties": false,
+      "properties": {
+        "district": {
+          "type": "string"
+        },
+        "monthlyCount": {
+          "type": "number"
+        },
+        "personId": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "timeBand": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "personId",
+        "district",
+        "purpose",
+        "timeBand",
+        "reason",
+        "monthlyCount"
+      ],
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "checkedOn": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "license": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "validUntil": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "url",
+        "license",
+        "checkedOn",
+        "validUntil"
+      ],
+      "type": "object"
+    },
+    "Visit": {
+      "additionalProperties": false,
+      "properties": {
+        "booking": {
+          "enum": [
+            "none",
+            "required",
+            "unknown"
+          ],
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "end": {
+          "type": "number"
+        },
+        "fee": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "fixed": {
+          "type": "boolean"
+        },
+        "fromPoint": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "minStay": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string"
+        },
+        "pointId": {
+          "type": "string"
+        },
+        "sourceId": {
+          "type": "string"
+        },
+        "start": {
+          "type": "number"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "toStop": {
+          "type": "string"
+        },
+        "walkInM": {
+          "type": "number"
+        },
+        "walkOutM": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "tags",
+        "date",
+        "start",
+        "end",
+        "fixed",
+        "minStay",
+        "pointId",
+        "fromPoint",
+        "toStop",
+        "walkInM",
+        "walkOutM",
+        "fee",
+        "sourceId",
+        "booking"
+      ],
+      "type": "object"
+    }
+  }
+}

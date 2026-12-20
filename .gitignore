@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+data/raw/
+.env*
+*.log
+.venv/
+__pycache__/
+.wrangler/
+.dev.vars*
