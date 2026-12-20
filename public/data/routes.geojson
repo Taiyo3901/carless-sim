@@ -1,0 +1,138 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "geometryId": "p0"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            140.322,
+            38.241
+          ],
+          [
+            140.32399999999998,
+            38.242000000000004
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "geometryId": "p1"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            140.32399999999998,
+            38.242000000000004
+          ],
+          [
+            140.322,
+            38.241
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "geometryId": "p2"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            140.32399999999998,
+            38.242000000000004
+          ],
+          [
+            140.322,
+            38.241
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "geometryId": "p3"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            140.322,
+            38.241
+          ],
+          [
+            140.334,
+            38.247
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "geometryId": "p4"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            140.334,
+            38.247
+          ],
+          [
+            140.322,
+            38.241
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "geometryId": "p5"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            140.322,
+            38.241
+          ],
+          [
+            140.33599999999998,
+            38.248000000000005
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "geometryId": "p6"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            140.33599999999998,
+            38.248000000000005
+          ],
+          [
+            140.322,
+            38.241
+          ]
+        ]
+      }
+    }
+  ]
+}

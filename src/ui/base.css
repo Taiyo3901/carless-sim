@@ -1,0 +1,42 @@
+body {
+  margin: 0;
+  background: #f5f6ee;
+  color: #183e37;
+  font:
+    18px/1.8 system-ui,
+    sans-serif;
+}
+main {
+  max-width: 700px;
+  margin: 8vh auto;
+  padding: 0 5vw;
+}
+header,
+strong {
+  color: #006957;
+  font-weight: bold;
+}
+h1 {
+  font-size: clamp(28px, 5vw, 48px);
+  line-height: 1.4;
+}
+section {
+  background: white;
+  padding: 5%;
+  border: 1px solid #cbdad1;
+  border-radius: 20px;
+}
+select,
+button {
+  font: inherit;
+  color: inherit;
+  min-height: 48px;
+}
+select {
+  display: block;
+  width: 100%;
+  border: 1px solid #69978d;
+  border-radius: 8px;
+  padding: 8px;
+  background: white;
+}

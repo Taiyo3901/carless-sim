@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "district": "A"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              140.31,
+              38.23
+            ],
+            [
+              140.35,
+              38.23
+            ],
+            [
+              140.35,
+              38.26
+            ],
+            [
+              140.31,
+              38.26
+            ],
+            [
+              140.31,
+              38.23
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}
