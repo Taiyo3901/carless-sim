@@ -4,133 +4,112 @@
     {
       "type": "Feature",
       "properties": {
-        "geometryId": "p0"
+        "stopId": "S060100037100100",
+        "name": "みはらしの丘小学校前"
       },
       "geometry": {
-        "type": "LineString",
+        "type": "Point",
         "coordinates": [
-          [
-            140.322,
-            38.241
-          ],
-          [
-            140.32399999999998,
-            38.242000000000004
-          ]
+          140.289015685212,
+          38.1883508124657
         ]
       }
     },
     {
       "type": "Feature",
       "properties": {
-        "geometryId": "p1"
+        "stopId": "S060100034000100",
+        "name": "山形駅西口"
       },
       "geometry": {
-        "type": "LineString",
+        "type": "Point",
         "coordinates": [
-          [
-            140.32399999999998,
-            38.242000000000004
-          ],
-          [
-            140.322,
-            38.241
-          ]
+          140.326336202755,
+          38.2495872653577
         ]
       }
     },
     {
       "type": "Feature",
       "properties": {
-        "geometryId": "p2"
+        "stopId": "S060100034000200",
+        "name": "山形駅西口"
       },
       "geometry": {
-        "type": "LineString",
+        "type": "Point",
         "coordinates": [
-          [
-            140.32399999999998,
-            38.242000000000004
-          ],
-          [
-            140.322,
-            38.241
-          ]
+          140.326058457285,
+          38.2494310215303
         ]
       }
     },
     {
       "type": "Feature",
       "properties": {
-        "geometryId": "p3"
+        "stopId": "S060100009000300",
+        "name": "山形駅前"
       },
       "geometry": {
-        "type": "LineString",
+        "type": "Point",
         "coordinates": [
-          [
-            140.322,
-            38.241
-          ],
-          [
-            140.334,
-            38.247
-          ]
+          140.328419351649,
+          38.2490752204095
         ]
       }
     },
     {
       "type": "Feature",
       "properties": {
-        "geometryId": "p4"
+        "stopId": "S060100032100100",
+        "name": "県立中央病院"
       },
       "geometry": {
-        "type": "LineString",
+        "type": "Point",
         "coordinates": [
-          [
-            140.334,
-            38.247
-          ],
-          [
-            140.322,
-            38.241
-          ]
+          140.346923766107,
+          38.3002684339554
         ]
       }
     },
     {
       "type": "Feature",
       "properties": {
-        "geometryId": "p5"
+        "stopId": "S060100009000600",
+        "name": "山形駅前"
       },
       "geometry": {
-        "type": "LineString",
+        "type": "Point",
         "coordinates": [
-          [
-            140.322,
-            38.241
-          ],
-          [
-            140.33599999999998,
-            38.248000000000005
-          ]
+          140.328384647779,
+          38.2486325521051
         ]
       }
     },
     {
       "type": "Feature",
       "properties": {
-        "geometryId": "p6"
+        "stopId": "S060100036400100",
+        "name": "イオン山形南店"
       },
       "geometry": {
-        "type": "LineString",
+        "type": "Point",
         "coordinates": [
-          [
-            140.33599999999998,
-            38.248000000000005
-          ],
-          [
-            140.322,
-            38.241
-          ]
+          140.306165404524,
+          38.227418504409
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "stopId": "S060100036400200",
+        "name": "イオン山形南店"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.307137530112,
+          38.2272362553749
         ]
       }
     }
