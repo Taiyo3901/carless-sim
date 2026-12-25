@@ -7,13 +7,13 @@ export function check(b: unknown) {
   const point = new Set(b.points.map((p) => p.id));
   const source = new Set(b.sources.map((s) => s.id));
   if (!point.size || !b.paths.length) throw Error("empty");
-  for (const rows of [b.points, b.paths, b.sources, b.visits]) {
+  for (const rows of [b.points, b.paths, b.sources]) {
     if (new Set(rows.map((r) => r.id)).size !== rows.length)
       throw Error("duplicate ID");
   }
   for (const p of b.points)
     if (Math.abs(p.lat) > 90 || Math.abs(p.lng) > 180) throw Error(p.id);
-  for (const r of [...b.paths, ...b.coverage, ...b.visits]) {
+  for (const r of [...b.paths, ...b.coverage]) {
     if (new Date(r.date).toISOString().slice(0, 10) !== r.date)
       throw Error(r.date);
   }
@@ -39,11 +39,4 @@ export function check(b: unknown) {
         throw Error(p.id);
     }
   }
-  for (const v of b.visits)
-    if (
-      !source.has(v.sourceId) ||
-      ![v.pointId, v.fromPoint, v.toStop].every((id) => point.has(id)) ||
-      v.end <= v.start
-    )
-      throw Error(v.id);
 }

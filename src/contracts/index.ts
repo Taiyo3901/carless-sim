@@ -59,24 +59,6 @@ export type Limits = {
   maxWaitMin: number;
   maxTransfers: number;
 };
-export type Visit = {
-  id: string;
-  name: string;
-  tags: string[];
-  date: string;
-  start: number;
-  end: number;
-  fixed: boolean;
-  minStay: number;
-  pointId: string;
-  fromPoint: string;
-  toStop: string;
-  walkInM: number;
-  walkOutM: number;
-  fee: number | null;
-  sourceId: string;
-  booking: "none" | "required" | "unknown";
-};
 export type Sample = {
   personId: string;
   district: string;
@@ -90,7 +72,6 @@ export type Bundle = {
   points: Point[];
   paths: Path[];
   coverage: Coverage[];
-  visits: Visit[];
   sources: Source[];
   samples: Sample[];
 };
@@ -120,12 +101,6 @@ export type Summary = {
   missingIds: string[];
   total: number | null;
   saving: number | null;
-};
-export type Suggestion = {
-  visit: Visit;
-  leaveBy: number;
-  availableMin: number;
-  why: string;
 };
 export type Filter = {
   district?: string;

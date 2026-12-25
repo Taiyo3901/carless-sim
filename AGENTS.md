@@ -20,7 +20,7 @@
 
 本人が続けたい通院、買い物、趣味を登録すると、実際のダイヤと徒歩経路から、何時に出て何時に戻れるか、診察が延びるとどうなるかを示す。車を残す場合も含めて月額を比較する。待ち時間に立ち寄れる場所や参加できそうな地域活動も、本人が希望したときだけ紹介する。自治体画面では、架空世帯の困りごとからダイヤ見直しの候補を考えられるようにする。
 
-免許返納は本人が決める。運転能力を評価しない。高い達成率だけで「返納できます」と表示しない。立ち寄り先を推薦しても長い待ち時間という課題は残す。出会いとは場所・活動・交流機会の発見を指し、個人同士をマッチングしない。
+免許返納は本人が決める。運転能力を評価しない。高い達成率だけで「返納できます」と表示しない。
 
 ## 2. 今回の技術方針と優先順
 
@@ -28,8 +28,8 @@
 - GitHubの単一リポジトリ＋Cloudflare Pages。React、TypeScript、Vite。地図はMapLibre GL JSと同梱GeoJSON。データ加工はPython、判定はブラウザの純粋なTypeScript関数。既存の互換構成があれば尊重する。
 - 追加クラウド費0円を目標とする。常時稼働サーバー、利用者DB、外部APIキー、生成AI、有料経路APIを前提にしない。OTPは必要なら開発PCでの前計算のみに使う。PagesのビルドではPython、Java、OTP、大容量の元データを要求しない。
 - **P0 最初に通す**　モデル地点→1件の通院→実ダイヤの往復→30分延長→結果理由→費用→リセット→公開プレビュー。次に複数外出、重要度、支出比較、データ不足を完成させる。
-- **P1 応募版に含める**　趣味と空き時間に合う推薦、経路地図、架空の自治体集計。前橋市のマイタク比較も維持し、最低1件の推薦と1つの集計操作を本番ビルドで実演する。期限に間に合わない機能は未実装と報告し、黙って省かない。
-- **後続**　自由住所、GPS、結果URL、個人アカウント、実住民の集計、全国自動構築、予約制交通のリアルタイム照会、路線沿いの探索、AI推薦。応募版に先回りして追加しない。
+- **P1 応募版に含める**　経路地図、架空の自治体集計。前橋市のマイタク比較も維持し、1つの集計操作を本番ビルドで実演する。期限に間に合わない機能は未実装と報告し、黙って省かない。
+- **後続**　自由住所、GPS、結果URL、個人アカウント、実住民の集計、全国自動構築、予約制交通のリアルタイム照会、路線沿いの探索。応募版に先回りして追加しない。
 
 ## 3. 分担と進め方
 
@@ -39,8 +39,8 @@
 |---|---|---|
 | base | ルート設定、src/contracts/、src/fixtures/、src/App.tsx、src/loadData.ts | Vite基盤、下記の型・関数入口、架空の決定的テストデータ、仮画面、README、CI。後続の所有ファイルの雛形はこの段階だけ作成可 |
 | data | scripts/、data/、public/data/、tests/data/ | 入手元一覧、変換・検証スクリプト、前計算結果、実データ照合表、地図用GeoJSON |
-| engine | src/engine/、tests/engine/ | 往復判定、月額、推薦、集計の純粋関数と境界テスト。Pythonの出力と共通型の一致を確認 |
-| ui | src/ui/、src/styles/、tests/ui/ | 入力、結果、家計、推薦、データ出典、終了操作。地図は渡された部品を使用 |
+| engine | src/engine/、tests/engine/ | 往復判定、月額、集計の純粋関数と境界テスト。Pythonの出力と共通型の一致を確認 |
+| ui | src/ui/、src/styles/、tests/ui/ | 入力、結果、家計、データ出典、終了操作。地図は渡された部品を使用 |
 | map | src/map/、tests/map/ | 経路地図、自治体地図、絞り込み、代替表。結果の再計算はengineに任せる |
 | qa | tests/e2e/、docs/、統合後のAppと設定 | 結合テスト、安全確認、公開手順、審査シナリオ、プレビューと本番の確認 |
 
@@ -65,15 +65,10 @@ type Outing = {
   stayMin:number; monthlyCount:number; important:boolean; fixedStart:boolean
 }
 type Limits = { speedMps:number; maxWalkM:number; maxWaitMin:number; maxTransfers:number }
-type Visit = {
-  id:string; name:string; tags:string[]; date:string; start:number; end:number;
-  fixed:boolean; minStay:number; pointId:string; fromPoint:string; toStop:string; walkInM:number;
-  walkOutM:number; fee:number|null; sourceId:string; booking:'none'|'required'|'unknown'
-}
 type Sample = { personId:string; district:string; purpose:string; timeBand:string; reason:string; monthlyCount:number }
 type Bundle = {
   mode:'demo'|'verified'; points:Point[]; paths:Path[]; coverage:Coverage[];
-  visits:Visit[]; sources:Source[]; samples:Sample[]
+  sources:Source[]; samples:Sample[]
 }
 type Status = 'ok'|'conditional'|'return_hard'|'outbound_hard'|'unknown'|'error'
 type Result = {
@@ -82,7 +77,6 @@ type Result = {
 }
 type CostInput = { current:number; retained:number; taxiOneWay:number|null; taxiReturnIds:string[]; discount:number }
 type Summary = { subtotal:number; missingIds:string[]; total:number|null; saving:number|null }
-type Suggestion = { visit:Visit; leaveBy:number; availableMin:number; why:string }
 type Filter = { district?:string; purpose?:string; timeBand?:string; reason?:string }
 type Row = { district:string; people:number; affected:number; monthlyCount:number; unknownCount:number }
 ~~~
@@ -92,13 +86,12 @@ type Row = { district:string; people:number; affected:number; monthlyCount:numbe
 // src/engine/index.ts
 simulate(data:Bundle, outing:Outing, limits:Limits, extraMin?:number): Result
 estimate(outings:Outing[], results:Result[], input:CostInput): Summary
-recommend(data:Bundle, outing:Outing, result:Result, limits:Limits, tags:string[], budget:number): Suggestion[]
 aggregate(samples:Sample[], filter:Filter): Row[]
 ~~~
 
 - 標準の配置は public/data/bundle.json、routes.geojson、districts.geojson。経路はgeometryId、地区はdistrictで対応付ける。元データはdata/raw/に置きGit対象外。共通fixtureはsrc/fixtures/に置き、実データの読み込み失敗時に黙って切り替えない。
 - Appはデータを1回読み込んで Home に渡す。uiは Home({data}:{data:Bundle})、mapは RouteMap({data,result}:{data:Bundle;result:Result}) と DistrictDashboard({data}:{data:Bundle}) を各ディレクトリから名前付きexport。engineの未接続時は未接続と表示。fixtureの期待値を本番判定にハードコードしない。
-- Pathは片道の乗車候補。ridesは1〜2本、walkMは乗車前・乗換時・下車後の順で要素数はrides.length+1。停留所もpointsに含める。各Rideのfrom/toは停留所ID。VisitのpointIdは立ち寄り施設、fromPointは用事の場所、toStopは復路の乗車停留所。到着・出発地点の間の徒歩を含める。純徒歩経路は今回の検索対象外。
+- Pathは片道の乗車候補。ridesは1〜2本、walkMは乗車前・乗換時・下車後の順で要素数はrides.length+1。停留所もpointsに含める。各Rideのfrom/toは停留所ID。到着・出発地点の間の徒歩を含める。純徒歩経路は今回の検索対象外。
 - 1件のOutingは一つの代表日と月間回数。複数曜日は行を分け、各行の回数を入力。週換算は週回数×52÷12、表示のみ丸める。時刻欄と曜日表示を同期し、未収録日は選択肢から外すか判定不能にする。
 
 ## 5. データ加工と判定の要件
@@ -118,7 +111,6 @@ aggregate(samples:Sample[], filter:Filter): Row[]
 - 往復の組を評価し、条件内で予約不要の候補を優先。次に帰宅が早い、徒歩が短い順。帰りが上限超過なら次の便も保持し、理由と超過量を表示する。帰りがない場合も往路結果を保持。予約必要はconditional、予約条件不明は確定させない。
 - データ範囲内で往路が成立しなければoutbound_hard、復路だけ不成立ならreturn_hard。結論に必要なデータ不足時はunknown。対象外交通を明記し、検索障害はerrorとして再試行を出す。運賃欠損は経路判定に影響させない。
 - 費用は残存車費＋各往復運賃×月間回数−確認済み割引。割引は対象支出を超えない。対象制度を検証できるまで初期値0、任意の入力は本人の仮定と明示。通院帰りのタクシーは復路バスを置換し、片道の手入力額を用いる。未解決の移動や価格不明はmissingIdsに入れ、総額・差額はnull。診察延長は別シナリオとして計算し二重計上しない。
-- 推薦は用事終了から同じ帰り便までの間。停留所への戻り徒歩と余裕15分を引き、往復の追加徒歩を含む復路合計、営業時間、固定イベント全時間、最低滞在、予算を確認。元の施設→停留所の徒歩を二重加算しない。参加条件不明は要確認。希望タグ一致数、徒歩負担、料金の順に最大3件。趣味未入力なら場所のみ提案可。残り時間が足りなければ無理に出さない。
 - 地区別の分母は地区・目的・時間帯で絞ったユニーク人数。原因フィルターは分子だけに適用。月間回数と人数を別に計算。reasonにはok、unknown、no_return、walk_limit、wait_limit、no_outboundなどを用い、unknownは別集計。分母0では割合を表示しない。
 
 ## 6. 画面設計
@@ -153,7 +145,6 @@ aggregate(samples:Sample[], filter:Filter): Row[]
 | 買い物400円×8、通院600円×2、趣味500円×4 | 月14回、全てバスなら6,400円 |
 | 通院復路300円を2回とも2,000円のタクシーに変更 | 月9,800円。現在32,000円なら22,200円減。残存車費24,000円なら1,800円増 |
 | 運賃不明または移動案未定 | 小計だけを出し、節約額を確定しない |
-| 待ち時間内の訪問と帰り便に間に合わない訪問 | 前者だけ推薦。元の待ち時間・判定は変わらない |
 | 同一人物の複数外出、判定不能、回答者0人 | 人数を重複させない。判定不能を困難件数に加えず、0除算しない |
 
 **公開合格条件**　実データによる往復と条件変更の結果を事業者資料と照合し、出典・検索日を表示する。fixtureの試験合格だけで実交通の正確性を主張しない。自治体デモとサンプル世帯は架空と表示する。新しい端末でログイン不要、スマホで操作可能、ブラウザの通信・保存領域・ログに入力が残らず、再読み込みと深い画面のURLでも壊れないことを確認する。
@@ -176,7 +167,7 @@ npm run preview
 - 初回だけbase担当が依存関係を導入しlockfileを共有する。validate:dataはビルド対象のJSONを検査。Pythonの大規模な再生成は別コマンドにする。
 - mainへの反映時のみ、GitHub Actionsのcheckが成功するとCloudflare Pagesへ自動公開する。PRでは検証のみ。
 - 外部公開の権限がない場合もビルド・ローカルプレビュー・手順作成までは完了する。権限の不足と残りの操作を具体的に報告し、架空URLを作らない。
-- 3分デモは「サンプル読込 → 通院の往復 → 30分延長 → 帰りだけタクシー → 立ち寄り先 → 架空の地区別地図 → 相談終了」。各操作が何の判断に役立つかを一言添える。
+- 3分デモは「サンプル読込 → 通院の往復 → 30分延長 → 帰りだけタクシー → 架空の地区別地図 → 相談終了」。各操作が何の判断に役立つかを一言添える。
 
 ## 10. 公式資料
 

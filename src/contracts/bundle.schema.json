@@ -41,12 +41,6 @@
             "$ref": "#/definitions/Source"
           },
           "type": "array"
-        },
-        "visits": {
-          "items": {
-            "$ref": "#/definitions/Visit"
-          },
-          "type": "array"
         }
       },
       "required": [
@@ -54,7 +48,6 @@
         "points",
         "paths",
         "coverage",
-        "visits",
         "sources",
         "samples"
       ],
@@ -286,89 +279,6 @@
         "license",
         "checkedOn",
         "validUntil"
-      ],
-      "type": "object"
-    },
-    "Visit": {
-      "additionalProperties": false,
-      "properties": {
-        "booking": {
-          "enum": [
-            "none",
-            "required",
-            "unknown"
-          ],
-          "type": "string"
-        },
-        "date": {
-          "type": "string"
-        },
-        "end": {
-          "type": "number"
-        },
-        "fee": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "fixed": {
-          "type": "boolean"
-        },
-        "fromPoint": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        },
-        "minStay": {
-          "type": "number"
-        },
-        "name": {
-          "type": "string"
-        },
-        "pointId": {
-          "type": "string"
-        },
-        "sourceId": {
-          "type": "string"
-        },
-        "start": {
-          "type": "number"
-        },
-        "tags": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "toStop": {
-          "type": "string"
-        },
-        "walkInM": {
-          "type": "number"
-        },
-        "walkOutM": {
-          "type": "number"
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "tags",
-        "date",
-        "start",
-        "end",
-        "fixed",
-        "minStay",
-        "pointId",
-        "fromPoint",
-        "toStop",
-        "walkInM",
-        "walkOutM",
-        "fee",
-        "sourceId",
-        "booking"
       ],
       "type": "object"
     }

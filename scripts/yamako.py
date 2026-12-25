@@ -81,13 +81,11 @@ def build(file):
     def source(key,title,url,license,end=None):
         return dict(id=key,title=title,url=url,license=license,checkedOn=dt.date.today().isoformat(),validUntil=end)
     sources=[source('yamako','山交バス GTFS（山形交通・ジョルダン）区間抽出・加工',URL,'CC BY 4.0',dt.datetime.strptime(info['feed_end_date'],'%Y%m%d').date().isoformat()),
-        source('lobby','霞城セントラル 展望ロビー','https://www.kajocentral.com/others/','公式案内'),
-        source('lights','冬季イルミネーション 2026','https://www.kajocentral.com/霞城セントラル　ウィンターイルミネーション2026/','公式案内','2027-02-14'),
         source('taxi','前橋市 マイタク','https://www.city.maebashi.gunma.jp/soshiki/toshikeikakubu/kotsuseisaku/gyomu/5/2/sisaku/2941.html','制度案内')]
     out=Path('public/data')
     def write(name,obj):
         (out/name).write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
-    write('bundle.json',dict(mode='verified',sources=sources,points=list(points.values()),paths=paths,coverage=coverage,visits=[],samples=[]))
+    write('bundle.json',dict(mode='verified',sources=sources,points=list(points.values()),paths=paths,coverage=coverage,samples=[]))
     for key,p in points.items():
         if key!=p['name']:
             features.append(dict(type='Feature',properties=dict(stopId=key,name=p['name']),geometry=dict(type='Point',coordinates=[p['lng'],p['lat']])))

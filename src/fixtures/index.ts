@@ -30,6 +30,5 @@ export const expected = {
   retainedSaving: -1800,
   walkBoundary: [500, 501],
   waitBoundary: [30, 31],
-  delayedVisitIds: ["v0"],
   district: { people: 3, affected: 1, monthlyCount: 4, unknownCount: 1 },
 } as const;

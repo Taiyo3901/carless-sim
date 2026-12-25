@@ -267,44 +267,6 @@
       "note": "架空ダイヤ"
     }
   ],
-  "visits": [
-    {
-      "id": "v0",
-      "name": "交流室での園芸教室",
-      "tags": ["園芸"],
-      "date": "2026-12-22",
-      "start": 735,
-      "end": 780,
-      "fixed": true,
-      "minStay": 45,
-      "pointId": "6",
-      "fromPoint": "3",
-      "toStop": "2",
-      "walkInM": 96,
-      "walkOutM": 96,
-      "fee": 100,
-      "sourceId": "demo",
-      "booking": "none"
-    },
-    {
-      "id": "v1",
-      "name": "交流室での園芸教室",
-      "tags": ["園芸"],
-      "date": "2026-12-22",
-      "start": 735,
-      "end": 900,
-      "fixed": true,
-      "minStay": 45,
-      "pointId": "6",
-      "fromPoint": "3",
-      "toStop": "2",
-      "walkInM": 96,
-      "walkOutM": 96,
-      "fee": 100,
-      "sourceId": "demo",
-      "booking": "none"
-    }
-  ],
   "sources": [
     {
       "id": "demo",
