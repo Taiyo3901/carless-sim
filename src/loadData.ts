@@ -5,7 +5,7 @@ export async function loadData(): Promise<Bundle> {
   const b = await response.json();
   if (
     !["demo", "verified"].includes(b?.mode) ||
-    !["points", "paths", "visits", "coverage", "sources", "samples"].every(
+    !["points", "paths", "coverage", "sources", "samples"].every(
       (k) => Array.isArray(b[k]),
     ) ||
     !b.points.length ||

@@ -10,22 +10,6 @@
       "validUntil": "2027-04-29"
     },
     {
-      "id": "lobby",
-      "title": "霞城セントラル 展望ロビー",
-      "url": "https://www.kajocentral.com/others/",
-      "license": "公式案内",
-      "checkedOn": "2026-12-23",
-      "validUntil": null
-    },
-    {
-      "id": "lights",
-      "title": "冬季イルミネーション 2026",
-      "url": "https://www.kajocentral.com/霞城セントラル　ウィンターイルミネーション2026/",
-      "license": "公式案内",
-      "checkedOn": "2026-12-23",
-      "validUntil": "2027-02-14"
-    },
-    {
       "id": "taxi",
       "title": "前橋市 マイタク",
       "url": "https://www.city.maebashi.gunma.jp/soshiki/toshikeikakubu/kotsuseisaku/gyomu/5/2/sisaku/2941.html",
@@ -4158,6 +4142,5 @@
       "note": "山交バス直通便・停留所間のみ"
     }
   ],
-  "visits": [],
   "samples": []
 }

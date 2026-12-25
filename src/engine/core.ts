@@ -6,7 +6,6 @@ import type {
   Result,
   CostInput,
   Summary,
-  Suggestion,
   Sample,
   Filter,
   Row,
@@ -218,71 +217,6 @@ export function estimate(
     total: missingIds.length ? null : subtotal,
     saving: missingIds.length ? null : input.current - subtotal,
   };
-}
-
-export function recommend(
-  data: Bundle,
-  o: Outing,
-  r: Result,
-  l: Limits,
-  tags: string[],
-  budget: number,
-): Suggestion[] {
-  const b = r.inbound;
-  if (
-    !b ||
-    r.finish === null ||
-    r.outingId !== o.id ||
-    !valid(budget) ||
-    l.speedMps <= 0 ||
-    !["ok", "conditional", "return_hard"].includes(r.status)
-  )
-    return [];
-  const list: Suggestion[] = [];
-  for (const v of data.visits) {
-    if (
-      v.date !== o.date ||
-      v.fromPoint !== o.to ||
-      v.toStop !== b.rides[0].from ||
-      v.fee === null ||
-      v.fee > budget
-    )
-      continue;
-    if (
-      !data.sources.some(
-        (s) => s.id === v.sourceId && (!s.validUntil || s.validUntil >= o.date),
-      )
-    )
-      continue;
-    if (v.walkInM + v.walkOutM + sum(b.walkM.slice(1)) > l.maxWalkM) continue;
-    const start = r.finish + minutes(v.walkInM, l);
-    const leaveBy = first(b) - 15 - minutes(v.walkOutM, l);
-    const availableMin = Math.min(v.end, leaveBy) - Math.max(start, v.start);
-    if (
-      availableMin < v.minStay ||
-      (v.fixed && (start > v.start || leaveBy < v.end))
-    )
-      continue;
-    list.push({
-      visit: v,
-      leaveBy,
-      availableMin,
-      why:
-        "帰りの便まで15分の余裕あり" +
-        (v.booking === "none" ? "" : "・予約条件の確認が必要"),
-    });
-  }
-  const matches = (x: Suggestion) =>
-    x.visit.tags.filter((t) => tags.includes(t)).length;
-  const walk = (x: Suggestion) => x.visit.walkInM + x.visit.walkOutM;
-  return list
-    .sort(
-      (a, b) =>
-        matches(b) - matches(a) ||
-        walk(a) - walk(b) ||
-        a.visit.fee! - b.visit.fee!,
-    )
-    .slice(0, 3);
 }
 
 export function aggregate(samples: Sample[], f: Filter): Row[] {

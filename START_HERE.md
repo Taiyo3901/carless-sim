@@ -4,11 +4,11 @@
 
 ## 画面担当
 
-docs/frontend-search.mdに沿って loadSearch と lifeReport を接続してください。日付・滞在・月間回数・重要度を外出別に変更できるようにします。条件付きと判定不能を別に示し、通院が延びた場合は同じ予定を再計算します。前橋市のマイタクと立ち寄り提案も維持してください。スマホ幅375px、入力の消去、未算定の表示を確認してください。
+docs/frontend-search.mdに沿って loadSearch と lifeReport を接続してください。日付・滞在・月間回数・重要度を外出別に変更できるようにします。条件付きと判定不能を別に示し、通院が延びた場合は同じ予定を再計算します。前橋市のマイタクも維持してください。スマホ幅375px、入力の消去、未算定の表示を確認してください。
 
 ## データ・判定担当
 
-DATA.mdに従って公開データ、対象期間、運行例外、運賃、徒歩推計を検証します。検索はsrc/engine/search.ts、往復と費用はcore.ts、生活全体はlife.ts、地域制度と推薦例はregional.tsを使います。型の入口はsrc/engine/index.tsに維持してください。
+DATA.mdに従って公開データ、対象期間、運行例外、運賃、徒歩推計を検証します。検索はsrc/engine/search.ts、往復と費用はcore.ts、生活全体はlife.ts、地域制度はregional.tsを使います。型の入口はsrc/engine/index.tsに維持してください。
 
 ## 地図・集計担当
 
@@ -16,4 +16,4 @@ DATA.mdに従って公開データ、対象期間、運行例外、運賃、徒�
 
 ## 統合担当
 
-npm run lint、npm test、npm run buildを実行し、実データの往復、月額、重要な外出、立ち寄り、データ不足を確認してください。公開許可後にmainへ統合し、GitHub Actionsのcheckと本番URLを確認します。
+npm run lint、npm test、npm run buildを実行し、実データの往復、月額、重要な外出、データ不足を確認してください。公開許可後にmainへ統合し、GitHub Actionsのcheckと本番URLを確認します。

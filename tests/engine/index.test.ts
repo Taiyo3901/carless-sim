@@ -5,7 +5,7 @@ import {
   outings as os,
   expected as e,
 } from "../../src/fixtures";
-import { simulate, estimate, aggregate, recommend } from "../../src/engine";
+import { simulate, estimate, aggregate } from "../../src/engine";
 const o = os[0],
   results = os.map((x) => simulate(d, x, l));
 const input = {
@@ -19,11 +19,6 @@ test("予約時刻から滞在し、延長後は115分待ち", () => {
   expect(results[0]).toMatchObject(e.normal);
   const delayed = simulate(d, o, l, 30);
   expect(delayed).toMatchObject(e.delayed);
-  expect(
-    recommend(d, o, delayed, l, ["園芸"], 100).map((x) => x.visit.id),
-  ).toEqual(e.delayedVisitIds);
-  expect(recommend(d, o, delayed, l, [], 99)).toEqual([]);
-  expect(recommend(d, o, results[0], l, [], 100)).toEqual([]);
 });
 test("歩行・待ちの上限を含む", () => {
   const b = structuredClone(d);

@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { maitaku, kajo } from "../../src/engine/regional";
+import { maitaku } from "../../src/engine/regional";
 import { simulate } from "../../src/engine";
 import type { Bundle } from "../../src/contracts";
 import raw from "../../public/data/bundle.json";
@@ -50,15 +50,11 @@ function evening(date: string) {
     { speedMps: 0.8, maxWalkM: 500, maxTransfers: 0, maxWaitMin: 30 },
   );
 }
-test("GTFSからの実便と点灯時刻、乗車余裕を照合", () => {
+test("GTFSからの実便と帰りの待ち時間を照合", () => {
   const r = evening("2026-12-24");
   expect(r.outbound?.fare).toBe(540);
   expect(r.inbound?.rides[0].dep).toBe(1000);
   expect(r.waitMin).toBe(45);
-  expect(kajo(r, 10, "季節")[0]).toMatchObject({ start: 965, end: 975 });
-  expect(kajo(r, 15, "季節")).toEqual([]);
-  expect(kajo(evening("2027-02-16"), 10, "季節")).toEqual([]);
-  expect(kajo(evening("2027-02-16"), 10, "景色")).toHaveLength(1);
   expect(evening("2026-12-25").status).toBe("unknown");
 });
 test("公開版に架空の世帯データを含めず、出典付きの各区間を照合", () => {

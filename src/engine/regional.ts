@@ -1,5 +1,3 @@
-import type { Result } from "../contracts";
-
 // Same-day preview for an already registered Maebashi resident.
 // Counts are per registered passenger. Payment is for the group.
 export function maitaku(input: {
@@ -54,42 +52,4 @@ export function maitaku(input: {
     total: fare * rides - subsidy,
     original: fare * rides,
   };
-}
-
-// Stop-to-venue duration is a user assumption, not an OSM measurement.
-export function kajo(r: Result, transferMinutes: number, interest: string) {
-  if (
-    !r.inbound ||
-    r.inbound.from !== "山形駅西口" ||
-    r.finish === null ||
-    !Number.isFinite(transferMinutes) ||
-    transferMinutes < 1
-  )
-    return [];
-  const date = r.inbound.date;
-  const end = r.inbound.rides[0].dep - 15 - transferMinutes;
-  const start = r.finish + transferMinutes;
-  return [
-    {
-      id: "lights",
-      title: "24階から冬のイルミネーションを眺める",
-      tag: "季節",
-      opens: 960,
-      enabled: date >= "2026-11-22" && date <= "2027-02-14",
-    },
-    {
-      id: "lobby",
-      title: "展望ロビーから、いつもの町を見渡す",
-      tag: "景色",
-      opens: 420,
-      enabled: true,
-    },
-  ]
-    .filter((x) => x.enabled && (!interest || x.tag === interest))
-    .map((x) => ({
-      ...x,
-      start: Math.max(start, x.opens),
-      end: Math.min(end, 1380),
-    }))
-    .filter((x) => x.end - x.start >= 10);
 }
