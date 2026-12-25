@@ -1,4 +1,4 @@
-# carless-sim ｜ 免許返納シミュレーター
+﻿# carless-sim ｜ 免許返納シミュレーター
 
 公開GTFSの山形市内3区間、霞城セントラルの立ち寄り例、前橋市マイタクの費用比較を収録。実証用の代表日であり、現在地からの経路検索やリアルタイム運行案内ではありません。[データ出典と再生成](DATA.md)
 
@@ -22,45 +22,19 @@ npm run build
 npm run preview
 ~~~
 
-## 分担
+## 開発方針
 
-[チーム仕様](AGENTS.md)と[担当別プロンプト](START_HERE.md)を使用。baseは実装済みです。共通コミットを取り込んでから各自のブランチを作成してください。
+1. 本人と家族が、普段の外出の往復と所要時間を確認できるようにする。通院の延長、徒歩、帰りの待ち時間、重要な外出は個別に示す。
+2. 頻度を反映して月額を比較する。車を残す場合の維持費、帰りだけのタクシー、登録者向けの前橋市マイタクは対象条件を分ける。立ち寄り推薦は任意とし、移動困難の判定を変えない。
+3. 自治体向けには移動困難の理由と回数を区別する。現段階は実住民の情報を収集・送信しない。実収集は同意・再識別対策を検証してから扱う。
 
-| 担当 | 次に実装すること |
-|---|---|
-| data | scripts/に交通データ加工処理を追加。public/data/を検証済みデータに差し替え、元データの取得・再生成手順と照合結果を記録 |
-| engine | src/engine/index.tsの4関数を実装済み。src/fixturesのfixture、outings、limits、expectedで試験 |
-| ui | src/ui/Home相当の名前付きexportを維持し、仮画面を置換。simulateのerrorとunknownを区別する |
-| map | src/mapのRouteMapとDistrictDashboardを実装。MapLibreは導入済み。現在のGeoJSONは実停留所のstopIdのみ。地区は未収録 |
-| qa | 統合、端末でのテスト、Cloudflare Pagesのプレビュー検証。公開は別途承認後 |
+## データと接続先
 
-## データと境界
+- 公開画面の固定例は public/data/bundle.json。汎用検索は public/data/search/ の実データを使う。両者の地点IDは別体系。src/fixtures はテスト専用。
+- [画面担当向けの検索と生活診断の接続例](docs/frontend-search.md) ｜ [役割別の依頼文](START_HERE.md) ｜ [開発ルール](AGENTS.md)
+- src/engine に検索、往復、月額、推薦、地区集計を集約。新規画面は loadSearch と lifeReport を利用する。山形の対象は収録済み直通便で、乗換、予約可否、運休速報、戸口からの移動は未対応。
+- 実住所・検索履歴・家計情報をログ、URL、外部サービスやGitに残さない。型変更時は共通契約とスキーマの整合性を確認する。
 
-- src/contracts/index.tsが型の正本。変更は担当間で合意し、npm run schema でbundle.schema.jsonを再生成して同時に共有。
-- src/fixtures/demo.jsonはテスト専用の固定例。public/data/bundle.jsonは配信用で、実データを収録。日付2026-12-22、時刻は運行日の0時からの分、座標は経度・緯度順。デモ座標と線は架空で、実際の道路ではありません。
-- 検証済みデータへ移行するときはpublic/dataの3ファイルを一緒に更新。公開ファイルが壊れてもfixtureにはフォールバックしません。開発例の復元はGitから対象ファイルの内容を確認し、作業中の変更に注意してください。
-- validate:dataは構造・参照・時刻順・容量の基本検査です。実在性、現行ダイヤ、利用許諾の確認はdata担当が別途実施してください。
-- 実住所、秘密鍵、位置履歴を保存・送信しません。公開JSONとGitには公開可能なデータだけを入れてください。
+## 公開
 
-## 公開設定
-
-GitHub ActionsのcheckはpushとPRで検査。Cloudflare Pagesはリポジトリ直下から npm run build、出力 dist、本番 main。public/_headersはPages用で、Vite previewでは適用されません。公開前にHTTPSでCSP、外部通信、表示、再読込を確認。基盤だけの状態では審査用に公開しないでください。
-
-
-## 画面担当の接続例
-
-開発データは src/fixtures の fixture, limits, outings を使用。画面で読み込んだBundleはfixtureの代わりにそのまま渡せます。バックエンドの別起動は不要です。
-
-~~~ts
-import { simulate, estimate, recommend, aggregate } from "./engine";
-import { fixture, limits, outings } from "./fixtures";
-const results = outings.map(o => simulate(fixture, o, limits, o.id === "hospital" ? 30 : 0));
-const options = recommend(fixture, outings[0], results[0], limits, ["園芸"], 500);
-const cost = estimate(outings, results, {current:32000, retained:0, taxiOneWay:2000, taxiReturnIds:["hospital"], discount:0});
-const districts = aggregate(fixture.samples, {purpose:"通院"});
-~~~
-
-return_hardでも乗車可能な次便があればinboundを保持します。運賃不明や未解決の移動があればtotalとsavingはnull。公開版ではscripts/yamako.pyで生成した直通候補を使います。立ち寄り・補助計算はsrc/engine/regional.tsを参照。
-
-GitHub Pagesは管理者がSettings → Pages → SourceでGitHub Actionsを選択し、既定ブランチへの統合後にPublish GitHub Pagesを手動実行。Cloudflare Pagesは通常のルート配信ビルドを使用します。
-
+GitHub Actionsのcheckで検証。mainへの反映後、検証済みのdistを[Cloudflare Pages](https://carless-sim.pages.dev/)へ自動公開する。作業ブランチやPRでは検証のみ。public/_headersは本番で確認する。
