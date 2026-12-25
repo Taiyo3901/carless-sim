@@ -4,6 +4,7 @@ import { simulate, estimate } from "../engine";
 
 import { Maebashi } from "./Maebashi";
 import "./base.css";
+import { Living } from "./Household";
 
 function clock(m: number) {
   return Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0");
@@ -322,7 +323,7 @@ function Yamagata({ data }: { data: Bundle }) {
   );
 }
 export function Home({ data }: { data: Bundle }) {
-  const [region, setRegion] = useState("山形市");
+  const [region, setRegion] = useState("生活診断");
   const [key, reset] = useState(0);
   return (
     <>
@@ -335,32 +336,39 @@ export function Home({ data }: { data: Bundle }) {
           <button
             onClick={() => {
               reset(key + 1);
-              setRegion("山形市");
+              setRegion("生活診断");
             }}
           >
-            初期化
+            相談を終了
           </button>
         </div>
       </header>
       <nav aria-label="地域と試算内容">
         <div className="wrap">
-          {["山形市", "前橋市"].map((x, i) => (
+          {["生活診断", "山形市", "前橋市", "自治体デモ"].map((x) => (
             <button
               key={x}
               aria-pressed={region === x}
               onClick={() => setRegion(x)}
             >
-              <Icon taxi={i === 1} />
-              {i ? "前橋市 マイタク" : "山形市 バス往復"}
+              {x === "山形市"
+                ? "簡易往復"
+                : x === "前橋市"
+                  ? "前橋マイタク"
+                  : x}
             </button>
           ))}
         </div>
       </nav>
       <main className="wrap">
         <div key={key}>
-          {region === "山形市" ? <Yamagata data={data} /> : <Maebashi />}
+          <div hidden={region === "山形市" || region === "前橋市"}>
+            <Living district={region === "自治体デモ"} />
+          </div>
+          {region === "山形市" && <Yamagata data={data} />}
+          {region === "前橋市" && <Maebashi />}
         </div>
-        <footer>
+        <footer hidden={region === "生活診断" || region === "自治体デモ"}>
           <details>
             <summary>データの出典・利用条件</summary>
             {data.sources
