@@ -104,6 +104,10 @@ export function simulate(
       rank[a.status] - rank[b.status] ||
       (a.home ?? Infinity) - (b.home ?? Infinity) ||
       distance(a) - distance(b) ||
+      a.outbound!.rides.length +
+        (a.inbound?.rides.length ?? 0) -
+        b.outbound!.rides.length -
+        (b.inbound?.rides.length ?? 0) ||
       (b.leave ?? 0) - (a.leave ?? 0)
     );
   }
@@ -111,23 +115,21 @@ export function simulate(
   function consider(result: Result) {
     if (!best || compare(result, best) < 0) best = result;
   }
-  const fixedGroups = new Set<string>();
-  // For a fixed appointment the return options are identical for all on-time arrivals.
-  // Check the shortest walk and latest departure for each reservation category once.
-  if (o.fixedStart)
-    go.paths.sort(
-      (a, b) =>
-        sum(a.walkM) - sum(b.walkM) ||
-        first(b) - minutes(b.walkM[0], l) - first(a) + minutes(a.walkM[0], l),
-    );
+  const groups = new Set<string>();
+  // Equal finish times and reservation states share all return options.
+  go.paths.sort(
+    (a, b) =>
+      sum(a.walkM) - sum(b.walkM) ||
+      a.rides.length - b.rides.length ||
+      first(b) - minutes(b.walkM[0], l) - first(a) + minutes(a.walkM[0], l),
+  );
   for (const a of go.paths) {
     const at = arrival(a, l);
     if (at > o.arriveBy || first(a) < minutes(a.walkM[0], l)) continue;
-    if (o.fixedStart) {
-      if (fixedGroups.has(a.reservation)) continue;
-      fixedGroups.add(a.reservation);
-    }
     const finish = (o.fixedStart ? o.arriveBy : at) + o.stayMin + extraMin;
+    const key = finish + "/" + a.reservation;
+    if (groups.has(key)) continue;
+    groups.add(key);
     const outward = {
       ...empty,
       outbound: a,

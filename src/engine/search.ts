@@ -60,6 +60,7 @@ export type Feed = {
   changes: Record<string, Record<string, boolean>>;
 };
 export type FacilityData = {
+  transfers?: Record<string, Record<string, number>>;
   items: Facility[];
   timestamp: string;
   roadsTimestamp: string;
@@ -108,10 +109,15 @@ export function createSearch(feeds: Feed[], osm: FacilityData) {
   const facilities = new Map(osm.items.map((x) => [x.id, x]));
   const byOrigin = new Map<string, Array<{ f: Feed; t: Trip; i: number }>>();
   const drop = new Set<string>();
+  const inbound = new Map<string, Set<string>>();
   for (const f of feeds)
     for (const t of f.trips)
       t.calls.forEach(([id, , , pick, off], i) => {
-        if (off !== 1 && i > 0) drop.add(id);
+        if (off !== 1 && i > 0) {
+          drop.add(id);
+          if (!inbound.has(id)) inbound.set(id, new Set());
+          inbound.get(id)!.add(t.id);
+        }
         if (pick === 1 || i === t.calls.length - 1) return;
         if (!byOrigin.has(id)) byOrigin.set(id, []);
         byOrigin.get(id)!.push({ f, t, i });
@@ -174,13 +180,16 @@ export function createSearch(feeds: Feed[], osm: FacilityData) {
       )
       .slice(0, limit);
   }
-  function direct({
-    from,
-    to,
-    date,
-    departAfter = 0,
-    arriveBy = Number.MAX_SAFE_INTEGER,
-  }: DirectQuery): DirectResult {
+  function segments(
+    {
+      from,
+      to,
+      date,
+      departAfter = 0,
+      arriveBy = Number.MAX_SAFE_INTEGER,
+    }: DirectQuery,
+    allowedTrips?: Set<string>,
+  ): DirectResult {
     const paths: Path[] = [];
     const unavailable: string[] = [];
     const day = new Date(date + "T00:00:00Z");
@@ -207,6 +216,7 @@ export function createSearch(feeds: Feed[], osm: FacilityData) {
       if (date < f.start || date > f.end) unavailable.push(f.id);
     for (const origin of new Set(from)) {
       for (const { f, t, i } of byOrigin.get(origin) ?? []) {
+        if (allowedTrips && !allowedTrips.has(t.id)) continue;
         const [, , dep, pick] = t.calls[i];
         if (
           dep < departAfter ||
@@ -269,14 +279,30 @@ export function createSearch(feeds: Feed[], osm: FacilityData) {
         : "no_direct";
     return { status, paths, unavailable };
   }
+  function direct(query: DirectQuery) {
+    return segments(query);
+  }
   // Explicit stop selections use no access leg. Facilities require measured graph candidates.
   function between(
     query: Omit<DirectQuery, "from" | "to"> & {
       from: string[] | string;
       to: string[] | string;
       maxWalkM: number;
+      maxTransfers?: number;
+      speedMps?: number;
+      maxWaitMin?: number;
+      minTransferMin?: number;
     },
-  ): DirectResult & { missingAccess: boolean } {
+  ): Omit<DirectResult, "status"> & {
+    status: DirectResult["status"] | "no_route";
+    missingAccess: boolean;
+  } {
+    const {
+      maxTransfers = 0,
+      speedMps = 0.8,
+      maxWaitMin = 30,
+      minTransferMin = 3,
+    } = query;
     const access = (place: string[] | string, role: "board" | "alight") => {
       if (Array.isArray(place)) return new Map(place.map((id) => [id, 0]));
       return new Map(
@@ -289,6 +315,13 @@ export function createSearch(feeds: Feed[], osm: FacilityData) {
       );
     };
     if (
+      ![0, 1].includes(maxTransfers) ||
+      !Number.isFinite(speedMps) ||
+      speedMps <= 0 ||
+      !Number.isFinite(maxWaitMin) ||
+      maxWaitMin < 0 ||
+      !Number.isFinite(minTransferMin) ||
+      minTransferMin < 0 ||
       !Number.isFinite(query.maxWalkM) ||
       query.maxWalkM < 0 ||
       query.maxWalkM > 2000
@@ -316,6 +349,102 @@ export function createSearch(feeds: Feed[], osm: FacilityData) {
     const paths = result.paths
       .map((p) => ({ ...p, walkM: [from.get(p.from)!, to.get(p.to)!] }))
       .filter((p) => p.walkM[0] + p.walkM[1] <= query.maxWalkM);
+    if (maxTransfers === 1 && result.status !== "invalid") {
+      const sources = new Set(
+        [...from.keys(), ...to.keys()].map((id) => id.split(":")[0]),
+      );
+      const unavailable = feeds
+        .filter(
+          (f) =>
+            sources.has(f.id) && (query.date < f.start || query.date > f.end),
+        )
+        .map((f) => f.id);
+      if (unavailable.length === sources.size)
+        return {
+          status: "out_of_range",
+          unavailable,
+          paths: [],
+          missingAccess: false,
+        };
+      const allIds = stops.map((s) => s.id);
+      const trips = new Set<string>();
+      for (const id of to.keys())
+        for (const trip of inbound.get(id) ?? []) trips.add(trip);
+      // Join only two single-ride legs. Each leg uses the same GTFS validity checks as direct().
+      const second = segments(
+        { ...query, from: allIds, to: [...to.keys()] },
+        trips,
+      ).paths;
+      const next = new Map<string, Path[]>();
+      for (const p of second) {
+        if (!next.has(p.from)) next.set(p.from, []);
+        next.get(p.from)!.push(p);
+      }
+      const first = segments({
+        ...query,
+        from: [...from.keys()],
+        to: allIds,
+      }).paths;
+      for (const a of first) {
+        const before = from.get(a.from)!;
+        const links: Record<string, number> = {
+          ...osm.transfers?.[a.to],
+          [a.to]: 0,
+        };
+        for (const [id, meters] of Object.entries(links)) {
+          if (before + meters > query.maxWalkM) continue;
+          for (const b of next.get(id) ?? []) {
+            const left = a.rides[0],
+              right = b.rides[0];
+            const wait =
+              right.dep - left.arr - Math.ceil(meters / (60 * speedMps));
+            if (wait < minTransferMin) continue;
+            if (wait > maxWaitMin) break;
+            const after = to.get(b.to)!;
+            if (
+              left.tripId === right.tripId ||
+              a.from === b.to ||
+              a.from === b.from ||
+              a.to === b.to ||
+              before + meters + after > query.maxWalkM
+            )
+              continue;
+            const bookings = [a.reservation, b.reservation];
+            paths.push({
+              id: JSON.stringify([a.id, b.id]),
+              date: query.date,
+              from: a.from,
+              to: b.to,
+              rides: [left, right],
+              walkM: [before, meters, after],
+              fare: a.fare === null || b.fare === null ? null : a.fare + b.fare,
+              geometryId: null,
+              reservation: bookings.includes("unknown")
+                ? "unknown"
+                : bookings.includes("required")
+                  ? "required"
+                  : "none",
+            });
+          }
+        }
+      }
+      paths.sort(
+        (a, b) =>
+          a.rides.at(-1)!.arr - b.rides.at(-1)!.arr ||
+          a.rides.length - b.rides.length ||
+          b.rides[0].dep - a.rides[0].dep,
+      );
+      return {
+        status: unavailable.length
+          ? "partial"
+          : paths.length
+            ? "ok"
+            : "no_route",
+        unavailable,
+        paths,
+        missingAccess: false,
+      };
+    }
     return {
       ...result,
       paths,

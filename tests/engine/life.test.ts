@@ -6,10 +6,44 @@ import {
   monthlyVehicleCost,
   type Plan,
 } from "../../src/engine";
-import { limits } from "../../src/fixtures";
+import { limits as defaults } from "../../src/fixtures";
+const limits = { ...defaults, maxTransfers: 0 };
+it("延長後に乗換を許可すれば帰れるケース", () => {
+  const r = lifeReport(
+    api,
+    [{ ...trip, extraMin: 30 }],
+    { ...limits, maxTransfers: 1 },
+    cost,
+  );
+  expect(r.entries[0].result).toMatchObject({
+    status: "ok",
+    home: 1084,
+    inbound: { walkM: [0, 265, 0], fare: 800 },
+  });
+});
 const read = (file: string) =>
   JSON.parse(readFileSync("public/data/search/" + file + ".json", "utf8"));
 const api = createSearch(read("transit"), read("facilities"));
+it("市役所前へ直通なしでも徒歩で乗り継げる", () => {
+  const q = {
+    ...limits,
+    date: "2027-01-12",
+    from: ["bus:S060100037100100"],
+    to: api
+      .searchStops("山形市役所前")
+      .filter((s) => s.name === "山形市役所前")
+      .map((s) => s.id),
+  };
+  expect(api.between(q).status).toBe("no_direct");
+  expect(api.between({ ...q, maxTransfers: 1 }).paths[0]).toMatchObject({
+    fare: 790,
+    walkM: [0, 356, 0],
+    rides: [
+      { dep: 555, arr: 572 },
+      { dep: 594, arr: 608 },
+    ],
+  });
+});
 const trip: Plan = {
   id: "station",
   date: "2027-01-12",
