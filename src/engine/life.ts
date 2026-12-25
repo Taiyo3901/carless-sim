@@ -64,7 +64,7 @@ function label(p: Plan["from"]) {
 
 function roundTrip(api: Search, plan: Plan, outing: Outing, limits: Limits) {
   const { from, to, date } = plan;
-  const query = { date, maxWalkM: limits.maxWalkM };
+  const query = { date, ...limits };
   const out = api.between({ ...query, from, to, arriveBy: plan.arriveBy });
   const back = api.between({ ...query, from: to, to: from });
   const missing = out.missingAccess || back.missingAccess;
@@ -84,7 +84,7 @@ function roundTrip(api: Search, plan: Plan, outing: Outing, limits: Limits) {
         from: start,
         to: end,
         state,
-        note: "指定の直通便のみ",
+        note: limits.maxTransfers ? "乗換1回まで" : "指定の直通便のみ",
       } as const,
       paths: leg.paths.map((p) => ({ ...p, from: start, to: end })),
     };
@@ -133,6 +133,7 @@ export function lifeReport(
 ) {
   if (!plans.length) throw new RangeError("外出を1件以上登録してください");
   if (
+    ![0, 1].includes(limits.maxTransfers) ||
     !Number.isFinite(limits.speedMps) ||
     limits.speedMps <= 0 ||
     !Number.isFinite(limits.maxWalkM) ||

@@ -65,6 +65,8 @@ def feed(key):
         def sid(s):
             return key+':'+s
 
+        if "transfers.txt" in archive.namelist() and read("transfers"):
+            raise ValueError("Review GTFS transfer restrictions before publishing")
         meta = read('feed_info')[0]
         stops = [dict(id=sid(s['stop_id']), name=s['stop_name'], lat=float(s['stop_lat']),
                       lng=float(s['stop_lon']), platform=s.get('platform_code',''), zone=s.get('zone_id',''))
@@ -180,6 +182,13 @@ def facilities(feeds):
             n,d = snap(s)
             if n is not None:
                 targets[n].append((s['id'],d))
+    links = {}
+    for node, group in targets.items():
+        for origin, offset in group:
+            nearby = walk(edges, node, offset, targets)
+            nearby.pop(origin, None)
+            if nearby:
+                links[origin] = nearby
     items = []
     for e in raw['elements']:
         p,t = e.get('center',e),e['tags']
@@ -191,7 +200,7 @@ def facilities(feeds):
         item['fromStop'] = walk(reverse,node,offset,targets)
         items.append(item)
     return dict(timestamp=raw['osm3s']['timestamp_osm_base'],roadsTimestamp=roads['osm3s']['timestamp_osm_base'],
-                attribution='© OpenStreetMap contributors',license='ODbL 1.0', items=items)
+                attribution='© OpenStreetMap contributors',license='ODbL 1.0', transfers=links, items=items)
 
 
 if __name__=='__main__':
@@ -206,4 +215,3 @@ if __name__=='__main__':
         payload=json.dumps(obj,ensure_ascii=False,separators=(',',':'),allow_nan=False)
         (OUT/(name+'.json')).write_bytes(payload.encode())
     print('facilities',len(osm['items']),'with walks',sum(bool(x['walk']) for x in osm['items']))
-
