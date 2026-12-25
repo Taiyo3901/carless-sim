@@ -285,3 +285,5 @@ export function aggregate(samples: Sample[], f: Filter): Row[] {
     };
   });
 }
+
+export * from "./search";
