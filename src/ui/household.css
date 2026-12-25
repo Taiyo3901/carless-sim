@@ -1,0 +1,135 @@
+[hidden] {
+  display: none !important;
+}
+.living section,
+.edit,
+.intro {
+  margin-bottom: 16px;
+}
+.living .results {
+  margin: 0;
+}
+.living details,
+.district a {
+  display: block;
+  margin-top: 14px;
+}
+.living summary,
+.district a {
+  color: #006546;
+  font-weight: 700;
+  padding: 10px 0;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.edit .actions {
+  justify-content: space-between;
+  margin: 0;
+}
+.actions button,
+.choice,
+.add {
+  border: 1px solid var(--green);
+  color: var(--green);
+  border-radius: 7px;
+  padding: 8px 14px;
+}
+.intro .actions button:first-child,
+.add {
+  background: var(--green);
+  color: white;
+}
+.choice,
+.add {
+  width: 100%;
+  margin-top: 5px;
+}
+.choice {
+  justify-content: space-between;
+  background: #f4faf7;
+}
+.matches {
+  max-height: 210px;
+  overflow: auto;
+}
+.matches button {
+  font-weight: 400;
+  text-align: left;
+  justify-content: flex-start;
+  width: 100%;
+  border-bottom: 1px solid #cedadb;
+  padding: 10px 3px;
+}
+.edit small {
+  margin: 2px 0;
+  font-size: 0.84rem;
+}
+.edit .check {
+  margin-top: 0;
+}
+.living .duo {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.living .layout {
+  grid-template-columns: minmax(350px, 37%) minmax(0, 1fr);
+}
+.journey {
+  padding: 0;
+  overflow: hidden;
+}
+.budget .duo p {
+  margin-top: 12px;
+  padding: 10px;
+  background: #f2f6fa;
+}
+.budget strong {
+  display: block;
+  font-size: 1.28rem;
+}
+.district article {
+  border-bottom: 1px solid #c6d3da;
+  padding-left: 0;
+}
+.district progress {
+  width: 100%;
+  accent-color: #007453;
+}
+footer {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 840px) {
+  nav .wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+  nav button {
+    width: 100%;
+    padding: 8px 0;
+  }
+  #report {
+    margin-top: 16px;
+  }
+  header button {
+    padding: 0 4px;
+    font-size: 0.85rem;
+  }
+  .intro .actions button {
+    flex: 1;
+    padding: 8px 3px;
+  }
+  .living .duo {
+    gap: 6px;
+  }
+  .budget .duo p {
+    padding: 4px;
+  }
+  .living input {
+    max-width: 100%;
+  }
+}
