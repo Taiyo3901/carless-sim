@@ -16,7 +16,13 @@ export type Plan = Omit<Outing, "from" | "to"> & {
   from: string | string[];
   to: string | string[];
   extraMin?: number;
+  // Optional: restrict one leg to a single candidate path (Path.id).
+  // An id that is not among the candidates is ignored.
+  pickOut?: string;
+  pickIn?: string;
 };
+
+export type SimData = Parameters<typeof simulate>[0];
 
 export type VehicleCosts = {
   annualTax: number;
@@ -89,11 +95,22 @@ function roundTrip(api: Search, plan: Plan, outing: Outing, limits: Limits) {
       paths: leg.paths.map((p) => ({ ...p, from: start, to: end })),
     };
   });
+  const choose = (paths: Path[], id?: string) =>
+    id && paths.some((p) => p.id === id)
+      ? paths.filter((p) => p.id === id)
+      : paths;
+  const base = {
+    coverage: legs.map((l) => l.coverage),
+    sources: api.feeds.map((f) => ({ id: f.id, validUntil: f.end })),
+  };
+  const data: SimData = { ...base, paths: legs.flatMap((l) => l.paths) };
   const result = simulate(
     {
-      paths: legs.flatMap((l) => l.paths),
-      coverage: legs.map((l) => l.coverage),
-      sources: api.feeds.map((f) => ({ id: f.id, validUntil: f.end })),
+      ...base,
+      paths: [
+        ...choose(legs[0].paths, plan.pickOut),
+        ...choose(legs[1].paths, plan.pickIn),
+      ],
     },
     outing,
     limits,
@@ -115,6 +132,11 @@ function roundTrip(api: Search, plan: Plan, outing: Outing, limits: Limits) {
   return {
     plan,
     result,
+    // All candidate paths within the limits, and the simulate() input built
+    // from them. A caller can re-run simulate() on `data` cheaply.
+    candidates: { out: legs[0].paths, back: legs[1].paths },
+    data,
+    outing,
     unavailable,
     outboundMin: duration(result.outbound),
     inboundMin: duration(result.inbound),

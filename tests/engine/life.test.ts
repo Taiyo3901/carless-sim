@@ -7,6 +7,12 @@ import {
   type Plan,
 } from "../../src/engine";
 import { limits as defaults } from "../../src/fixtures";
+import {
+  examples,
+  locations,
+  resolvePlans,
+  standard,
+} from "../../src/engine/household";
 const limits = { ...defaults, maxTransfers: 0 };
 it("延長後に乗換を許可すれば帰れるケース", () => {
   const r = lifeReport(
@@ -141,4 +147,19 @@ it("車検周期と積立を分けて月額化", () => {
   expect(() =>
     monthlyVehicleCost({ ...v, inspectionIntervalMonths: 0 }),
   ).toThrow();
+});
+it("候補の便を指定でき、候補外のIDは無視する", () => {
+  const [plan] = resolvePlans(locations(api), examples.slice(0, 1));
+  const base = lifeReport(api, [plan], standard).entries[0];
+  expect(base.candidates.out.length).toBeGreaterThan(1);
+  expect(base.candidates.back.length).toBeGreaterThan(1);
+  const last = base.candidates.back.at(-1)!;
+  const picked = lifeReport(api, [{ ...plan, pickIn: last.id }], standard)
+    .entries[0];
+  expect(picked.result.inbound?.id).toBe(last.id);
+  // 指定しても、候補の一覧は変わらない
+  expect(picked.candidates.back).toHaveLength(base.candidates.back.length);
+  const stale = lifeReport(api, [{ ...plan, pickOut: "none" }], standard)
+    .entries[0];
+  expect(stale.result).toEqual(base.result);
 });
