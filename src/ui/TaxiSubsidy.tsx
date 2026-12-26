@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { maitaku } from "../engine/regional";
-export function Maebashi() {
+export function TaxiSubsidy({
+  source,
+}: {
+  source?: { url: string; checkedOn: string };
+}) {
   const [q, set] = useState({
     fare: 3000,
     people: 1,
@@ -32,10 +36,9 @@ export function Maebashi() {
     </p>
   );
   return (
-    <section>
-      <h2>前橋市｜マイタク利用前後の比較</h2>
+    <div>
       <p>
-        前橋市の登録済み対象者が市内で乗車する場合の試算です。山形市のバス運賃には適用しません。自主返納後も事前登録が必要です。
+        登録制のタクシー補助を使う場合の比較です。内容は自治体ごとに違い、ここでは一例です。
       </p>
       <label>
         登録方法
@@ -47,17 +50,17 @@ export function Maebashi() {
           <option value="paper">紙利用券（年度40回）</option>
         </select>
       </label>
-      {field("fare", "片道運賃の仮定（円）", 0, 100000)}
-      {field("people", "同乗する登録者数（本人含む）", 1, 4)}
-      {field("tickets", "片道に使う回数（1人あたり）", 1, 2)}
+      {field("fare", "片道運賃（仮定・円）", 0, 100000)}
+      {field("people", "同乗登録者数（本人を含む）", 1, 4)}
+      {field("tickets", "片道の使用回数（1人あたり）", 1, 2)}
       {field(
         "usedYear",
-        "年度内の使用済み回数（本日分含む）",
+        "年度内の使用済み回数（本日分を含む）",
         0,
         q.paper ? 40 : 70,
       )}
       {field("usedToday", "うち本日の使用済み回数", 0, 4)}
-      {field("rides", "今月これから乗る日数（1日片道1回）", 1, 31)}
+      {field("rides", "今月の乗車予定日数（1日片道1回）", 1, 31)}
       <label>
         乗車時刻{" "}
         <input
@@ -83,12 +86,20 @@ export function Maebashi() {
             {!result.inHours && <p>7時〜19時の乗車のみが対象です。</p>}
           </>
         ) : (
-          <p>人数、時刻、使用回数の範囲をご確認ください。</p>
+          <p>人数・時刻・使用回数の範囲を確認してください。</p>
         )}
       </div>
       <small>
-        本人のみは半額で1回あたり上限1,000円。登録者複数なら1人1回あたり最大500円。片道2回・1日4回まで。全員の残枠は同じで、初日以外の併用や年度またぎはない想定。1円未満の補助は切り捨てた概算です。
+        本人のみは半額で1回上限1,000円。複数人は1人1回最大500円。片道2回・1日4回まで。概算です。
       </small>
-    </section>
+      {source?.url.startsWith("https://") && (
+        <p className="note">
+          <a href={source.url} target="_blank" rel="noreferrer noopener">
+            制度の公式案内
+          </a>
+          （{source.checkedOn}確認）
+        </p>
+      )}
+    </div>
   );
 }
