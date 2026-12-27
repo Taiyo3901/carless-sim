@@ -1,22 +1,24 @@
 /* バス停の標識板と時刻表を手がかりにした配色。高齢の利用者を想定する。
    ・文字は背景に対して7:1以上、部品の境界は3:1以上の明暗差をとる
    ・赤と緑を対にせず、青と赤にする。さらに塗りと枠の形でも区別する
-   ・黄は「濃い地の上」か「濃い文字を載せる面」だけに使い、白地に黄の線は使わない
-   ・選択中は、色ではなく濃い塗りつぶし（紺黒）で示す */
+   ・警告色に見える黄と黒は使わない。地は紺、強調は淡い青にする
+   ・黄（--caution）は「要予約」の状態表示だけに使う
+   ・選択中は、色ではなく濃い塗りつぶし（紺）で示す */
 :root {
-  --ink: #101820;
-  --sign: #ffd400;
-  --ground: #eef0f2;
+  --ink: #12263f;
+  --accent: #bcd7f2;
+  --caution: #ffe8a8;
+  --ground: #eef2f6;
   --plate: #ffffff;
-  --mute: #38434f;
-  --rule: #6f7a86;
-  --line: #6f7a86;
-  --band: #f3f5f7;
+  --mute: #34445a;
+  --rule: #6b7b8f;
+  --line: #6b7b8f;
+  --band: #f1f5f9;
   --ok: #0a4aa0;
   --hard: #8f160f;
   --hard-bg: #fdeceb;
   --off: #dfe3e8;
-  --nav-h: 76px;
+  --nav-h: 64px;
 }
 * {
   box-sizing: border-box;
@@ -26,7 +28,7 @@ body {
   background: var(--ground);
   color: var(--ink);
   font:
-    18px/1.75 "BIZ UDPGothic",
+    16px/1.6 "BIZ UDPGothic",
     "Hiragino Sans",
     "Yu Gothic UI",
     Meiryo,
@@ -35,6 +37,8 @@ body {
   -webkit-text-size-adjust: 100%;
   word-break: auto-phrase;
   line-break: strict;
+  letter-spacing: -0.01em;
+  font-feature-settings: "palt";
 }
 h1,
 h2,
@@ -45,19 +49,19 @@ strong {
   color: var(--ink);
 }
 h1 {
-  font-size: clamp(30px, 7vw, 46px);
+  font-size: clamp(24px, 6vw, 34px);
   line-height: 1.3;
   letter-spacing: 0.01em;
-  margin: 28px 0 12px;
+  margin: 20px 0 8px;
 }
 h2 {
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   line-height: 1.4;
 }
 h3 {
-  font-size: 1.3rem;
-  line-height: 1.5;
-  margin: 0 0 8px;
+  font-size: 1.1rem;
+  line-height: 1.45;
+  margin: 0 0 6px;
 }
 h4 {
   font-size: 1rem;
@@ -71,7 +75,7 @@ ul {
   padding-left: 1.2em;
 }
 p {
-  margin: 8px 0;
+  margin: 6px 0;
 }
 .note {
   font-size: 0.95rem;
@@ -89,7 +93,7 @@ small {
 .start {
   max-width: 680px;
   margin: 0 auto;
-  padding: 20px 20px 56px;
+  padding: 14px 16px 40px;
 }
 .brand {
   font-weight: 700;
@@ -112,7 +116,7 @@ small {
   margin: 24px 0;
 }
 .actions button {
-  min-height: 60px;
+  min-height: 52px;
   font-size: 1.1rem;
 }
 .notice {
@@ -135,15 +139,15 @@ small {
   color: white;
 }
 .top .brand small {
-  color: var(--sign);
+  color: var(--accent);
 }
 .top button {
   margin: 0;
   min-height: 44px;
   padding: 2px 14px;
   background: transparent;
-  color: var(--sign);
-  border: 2px solid var(--sign);
+  color: var(--accent);
+  border: 2px solid var(--accent);
   font-size: 0.95rem;
 }
 
@@ -151,7 +155,7 @@ small {
 .app {
   max-width: 720px;
   margin: 0 auto;
-  padding: 8px 14px calc(var(--nav-h) + 56px);
+  padding: 6px 12px calc(var(--nav-h) + 40px);
 }
 .panel {
   display: none;
@@ -160,12 +164,12 @@ small {
   display: block;
 }
 .panel-title {
-  margin: 16px 0 4px;
-  font-size: 1.7rem;
+  margin: 10px 0 2px;
+  font-size: 1.35rem;
 }
 .block {
-  margin: 28px 0 0;
-  padding-top: 12px;
+  margin: 18px 0 0;
+  padding-top: 8px;
   border-top: 3px solid var(--ink);
 }
 details.sub {
@@ -173,7 +177,7 @@ details.sub {
 }
 .figure {
   margin: 0;
-  font-size: 2.4rem;
+  font-size: 2rem;
   font-weight: 700;
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
@@ -184,51 +188,222 @@ details.sub {
   line-height: 1.6;
 }
 
-/* ---- 外出：標識板 ---- */
-.plate {
-  margin: 20px 0;
+/* ---- 外出：乗換案内アプリの型（タブ → 検索欄 → 結果） ---- */
+.panel-title .count {
+  margin-left: 12px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--mute);
+}
+.trip-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 10px -12px 0;
+  padding: 0 12px 4px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+.trip-tabs .tab {
+  flex: none;
+  display: grid;
+  gap: 0;
+  justify-items: start;
+  min-width: 112px;
+  max-width: 190px;
+  margin: 0;
+  padding: 6px 12px;
+  border: 2px solid var(--rule);
+  border-radius: 6px 6px 0 0;
+  background: var(--band);
+  color: var(--ink);
+  text-align: left;
+  scroll-snap-align: start;
+}
+.trip-tabs .tab.on {
+  background: var(--plate);
+  border-color: var(--ink);
+  border-bottom-color: var(--plate);
+  box-shadow: inset 0 5px 0 var(--accent);
+  padding-top: 10px;
+}
+.tab-kind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.tab-mark {
+  font-size: 1rem;
+}
+.tab-mark.ok {
+  color: var(--ok);
+}
+.tab-mark.hard {
+  color: var(--hard);
+}
+.tab-to {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mute);
+  font-size: 0.9rem;
+}
+.trip-tabs .tab.add {
+  justify-items: center;
+  align-content: center;
+  min-width: 96px;
+  border-style: dashed;
+  font-weight: 700;
+}
+
+.search {
+  margin: -2px 0 16px;
+  padding: 14px;
   background: var(--plate);
   border: 2px solid var(--ink);
-  border-radius: 6px;
-  overflow: hidden;
+  border-radius: 0 6px 6px 6px;
 }
-.plate-head {
-  padding: 10px 14px;
-  background: var(--ink);
+.route-pick {
+  display: grid;
+  gap: 0;
+}
+.rp-label {
+  justify-self: start;
+  margin: 8px 0 -4px;
+  padding: 0 10px;
+  border-radius: 3px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.rp-label.from {
+  background: var(--ok);
   color: white;
 }
-.plate-head h3 {
+.rp-label.to {
+  background: var(--hard);
+  color: white;
+}
+.cond {
+  margin-top: 8px;
+  border-top: 1px solid var(--rule);
+}
+.cond summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  align-items: center;
+  min-height: 46px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cond-now {
+  color: var(--mute);
+  font-weight: 400;
+  font-size: 0.95rem;
+}
+
+/* 結果の要約：出発→到着、所要、乗換、運賃 */
+.trip-sum {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 10px;
+  gap: 2px 14px;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  background: var(--band);
+  border-left: 5px solid var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.trip-sum strong {
+  font-size: 1.25rem;
+}
+.step {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.step button {
+  min-height: 44px;
   margin: 0;
-  color: white;
+  padding: 0 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--plate);
+  font-size: 0.95rem;
+  font-weight: 700;
 }
-.plate-head .kind {
-  padding: 0 10px;
-  border-radius: 3px;
-  background: var(--sign);
-  color: var(--ink);
-}
-.plate-body {
-  padding: 14px;
+.step button:disabled {
+  color: var(--mute);
+  border-color: var(--rule);
+  background: var(--off);
 }
 
-/* 判定：設定の下に、帯として置く */
+/* 判定：標識板。見出しの丸い記号で状態を示す */
 .verdict {
-  margin: 18px -14px 14px;
-  padding: 14px;
-  background: var(--band);
-  border-top: 2px solid var(--ink);
-  border-bottom: 2px solid var(--ink);
+  background: var(--plate);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  padding: 0 14px 14px;
+  overflow: hidden;
 }
-.verdict-line {
+.verdict-for {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  margin: 0 -14px;
+  padding: 10px 14px;
+  background: var(--ink);
+  color: white;
+  font-weight: 700;
+}
+.verdict-for .kind {
+  background: var(--accent);
+  color: var(--ink);
+}
+.verdict-head {
+  display: flex;
   align-items: center;
-  gap: 6px 12px;
+  gap: 14px;
+  margin: 14px 0 4px;
+}
+.verdict-head h3 {
   margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+.verdict-head .reason {
+  margin: 2px 0 0;
+}
+.mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.mark.ok {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: white;
+}
+.mark.warn {
+  background: var(--caution);
+}
+.mark.hard {
+  background: var(--hard-bg);
+  border: 5px double var(--hard);
+  color: var(--hard);
+}
+.mark.unknown {
+  background: white;
+  border-style: dashed;
 }
 .reason {
   font-weight: 700;
@@ -249,7 +424,7 @@ details.sub {
   color: white;
 }
 .sign.warn {
-  background: var(--sign);
+  background: var(--caution);
   color: var(--ink);
 }
 .sign.hard {
@@ -377,8 +552,8 @@ details.sub {
   color: white;
 }
 .bottom button.center {
-  width: 92px;
-  height: 92px;
+  width: 76px;
+  height: 76px;
   min-height: 0;
   margin: 0 auto;
   border-radius: 50%;
@@ -386,16 +561,16 @@ details.sub {
   border: 4px solid var(--ink);
   color: var(--ink);
   position: relative;
-  top: -30px;
+  top: -24px;
   align-self: start;
 }
 .bottom button.center[aria-current="page"] {
   background: var(--ink);
-  color: var(--sign);
+  color: var(--accent);
 }
 .bottom button.center svg {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
 }
 
 /* ---- フォーム ---- */
@@ -430,7 +605,7 @@ input[type="search"],
 button {
   font: inherit;
   color: inherit;
-  min-height: 52px;
+  min-height: 46px;
 }
 select,
 input[type="number"],
@@ -480,7 +655,7 @@ button:disabled {
   cursor: not-allowed;
 }
 button.primary {
-  background: var(--sign);
+  background: var(--accent);
 }
 button.quiet {
   border-color: var(--mute);
@@ -507,7 +682,7 @@ button.wide-btn {
   grid-template-columns: 28px 1fr;
   align-items: center;
   gap: 14px;
-  min-height: 56px;
+  min-height: 48px;
   margin: 0;
   padding: 6px 0;
   border-bottom: 1px solid var(--rule);
@@ -535,12 +710,12 @@ button.wide-btn {
 }
 .chk input:checked + .box {
   background: var(--ink);
-  color: var(--sign);
+  color: var(--accent);
 }
 .chk input:focus-visible + .box {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
-  box-shadow: 0 0 0 6px var(--sign);
+  box-shadow: 0 0 0 6px var(--accent);
 }
 
 details {
@@ -567,7 +742,7 @@ details[open] > summary::after {
 :focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
-  box-shadow: 0 0 0 6px var(--sign);
+  box-shadow: 0 0 0 6px var(--accent);
 }
 .top :focus-visible {
   outline-color: white;
@@ -697,7 +872,7 @@ details[open] > summary::after {
   display: inline-block;
   margin-bottom: 6px;
   padding: 1px 10px;
-  background: var(--sign);
+  background: var(--accent);
   color: var(--ink);
   font-weight: 700;
   border: 2px solid var(--ink);
@@ -725,7 +900,7 @@ details[open] > summary::after {
 }
 .rescue .apply {
   width: 100%;
-  min-height: 52px;
+  min-height: 46px;
   margin: 12px 0 0;
   background: var(--ok);
   border-color: var(--ok);
@@ -773,7 +948,7 @@ details[open] > summary::after {
   color: white;
 }
 .chip.warn {
-  background: var(--sign);
+  background: var(--accent);
   color: var(--ink);
 }
 .chip.hard {
@@ -844,7 +1019,7 @@ details[open] > summary::after {
   position: relative;
   display: grid;
   width: 100%;
-  min-height: 56px;
+  min-height: 48px;
   gap: 2px;
   margin: 0;
   padding: 8px 10px;
@@ -946,7 +1121,7 @@ details[open] > summary::after {
   align-items: center;
   gap: 0 12px;
   width: 100%;
-  min-height: 60px;
+  min-height: 52px;
   margin: 4px 0 0;
   padding: 8px 14px;
   text-align: left;
@@ -1016,7 +1191,7 @@ details[open] > summary::after {
 .place-panel li button {
   display: grid;
   width: 100%;
-  min-height: 56px;
+  min-height: 48px;
   margin: 0;
   padding: 8px 10px;
   text-align: left;
@@ -1036,4 +1211,616 @@ details[open] > summary::after {
 .place-panel li button[aria-pressed="true"] {
   background: #e8f0fb;
   box-shadow: inset 6px 0 0 var(--ink);
+}
+
+/* ---- 入力欄の「？」ガイド：フォーカスすると説明が開く ---- */
+.field {
+  margin: 8px 0;
+  min-width: 0;
+}
+.field-head,
+.chk-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.field-head label {
+  margin: 0;
+}
+.chk-row .chk {
+  flex: 1;
+}
+.help-btn {
+  flex: none;
+  min-height: 0;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--plate);
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.help-btn[aria-expanded="true"] {
+  background: var(--ink);
+  color: white;
+}
+.help-tip {
+  margin: 4px 0 6px;
+  padding: 8px 10px;
+  background: var(--accent);
+  border-left: 4px solid var(--ink);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+/* ---- 料金の案内（乗換案内の運賃欄にならう） ---- */
+.fare {
+  margin: 12px 0 0;
+  padding: 8px 12px 10px;
+  border: 2px solid var(--rule);
+  border-radius: 4px;
+}
+.fare h4 {
+  margin: 0 0 4px;
+}
+.fare dl {
+  margin: 0;
+}
+.fare dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.fare dl > div:last-child {
+  border-bottom: 0;
+}
+.fare dt {
+  font-weight: 700;
+}
+.fare dd {
+  margin: 0;
+  text-align: right;
+}
+.fare dd small {
+  display: block;
+  font-size: 0.8rem;
+}
+.fare .total {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+/* ---- 地図でピンを打つ ---- */
+.mapopen {
+  width: 100%;
+  margin: 6px 0;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--plate);
+  font-weight: 700;
+}
+.mappick {
+  margin: 6px 0 10px;
+}
+.mapcanvas {
+  width: 100%;
+  height: min(60vh, 380px);
+  min-height: 280px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--band);
+}
+.mapcanvas .maplibregl-ctrl-attrib {
+  font-size: 0.8rem;
+}
+.mapbtns {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+.mapbtns button {
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--plate);
+  font-weight: 700;
+}
+.legend {
+  margin: 6px 0;
+  font-size: 0.9rem;
+  color: var(--mute);
+}
+.near {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.near button {
+  display: grid;
+  width: 100%;
+  margin: 0;
+  padding: 6px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--plate);
+  text-align: left;
+}
+
+/* ---- シンプル化：地図・乗換案内アプリのように、枠を減らし面で分ける ---- */
+.trip-tabs {
+  align-items: center;
+  margin: 8px -12px 0;
+  padding: 2px 12px 8px;
+}
+.tab-wrap {
+  flex: none;
+  display: flex;
+  align-items: center;
+  border: 1.5px solid var(--rule);
+  border-radius: 999px;
+  background: var(--plate);
+  scroll-snap-align: start;
+}
+.tab-wrap.on {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.trip-tabs .tab-wrap .tab {
+  min-width: 0;
+  max-width: 160px;
+  min-height: 40px;
+  padding: 0 4px 0 14px;
+  border: 0;
+  border-radius: 999px 0 0 999px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+}
+.tab-wrap.on .tab,
+.tab-wrap.on .tab .tab-mark {
+  color: #fff;
+}
+.tab-kind {
+  max-width: 100%;
+}
+.tab-kind > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tab-x {
+  flex: none;
+  width: 36px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0 999px 999px 0;
+  background: transparent;
+  color: var(--mute);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.tab-wrap.on .tab-x {
+  color: #fff;
+}
+.trip-tabs .tab.add {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1.5px dashed var(--rule);
+  border-radius: 999px;
+  background: transparent;
+}
+
+.search {
+  margin: 0 0 12px;
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(18, 38, 63, 0.18);
+}
+.rp-label {
+  margin: 6px 0 -6px;
+  padding: 0;
+  background: none !important;
+  color: var(--mute) !important;
+  font-size: 0.85rem;
+}
+.rp-label::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.rp-label.to::before {
+  background: var(--hard);
+}
+.cond {
+  border-top: 0;
+  margin-top: 4px;
+}
+.cond summary {
+  min-height: 40px;
+  font-size: 0.95rem;
+}
+
+.verdict {
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(18, 38, 63, 0.18);
+  padding: 0 12px 12px;
+}
+.verdict-for {
+  background: none;
+  color: var(--mute);
+  font-size: 0.9rem;
+  padding: 10px 12px 0;
+}
+.verdict-head {
+  margin: 4px 0;
+  gap: 10px;
+}
+.verdict-head h3 {
+  font-size: 1.2rem;
+}
+.mark {
+  width: 44px;
+  height: 44px;
+  font-size: 1.4rem;
+  border-width: 2px;
+}
+.trip-sum {
+  padding: 6px 0 8px;
+  background: none;
+  border-left: 0;
+  border-bottom: 1px solid var(--off);
+}
+.fare {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--off);
+}
+.fare dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+}
+.fare dl > div {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.fare dt {
+  color: var(--mute);
+  font-size: 0.9rem;
+}
+.fare dd {
+  margin: 0;
+  font-weight: 700;
+}
+.block.overall {
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(18, 38, 63, 0.18);
+}
+.mapcanvas {
+  border: 0;
+  border-radius: 10px;
+}
+.route-pick .field-head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.route-pick .place {
+  position: relative;
+}
+.fare {
+  border: 0;
+  border-top: 1px solid var(--off);
+  border-radius: 0;
+  padding: 8px 0 0;
+}
+.fare dl > div {
+  border-bottom: 0;
+  padding: 0;
+}
+.usepin {
+  display: grid;
+  width: 100%;
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  text-align: left;
+}
+.usepin .place-note {
+  color: #dbe6f3;
+}
+.pinname {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+}
+.pinname input {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 4px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+/* タブの状態記号：形と色で分ける（○＝青い円、△＝黄の四角、▲×＝赤い八角形、？！＝破線の円） */
+.tab-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.tab-mark.ok {
+  border-radius: 50%;
+  background: var(--ok);
+}
+.tab-mark.warn {
+  border-radius: 5px;
+  background: var(--caution);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.tab-mark.hard {
+  background: var(--hard);
+  clip-path: polygon(
+    30% 0,
+    70% 0,
+    100% 30%,
+    100% 70%,
+    70% 100%,
+    30% 100%,
+    0 70%,
+    0 30%
+  );
+}
+.tab-mark.unknown {
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--ink);
+  border: 0;
+}
+.trip-tabs .tab-wrap .tab .tab-mark.ok,
+.trip-tabs .tab-wrap .tab .tab-mark.hard {
+  color: #fff;
+}
+.trip-tabs .tab-wrap .tab .tab-mark.warn,
+.trip-tabs .tab-wrap .tab .tab-mark.unknown {
+  color: var(--ink);
+}
+
+/* 金額：外出ごとの内訳 */
+.cost-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cost-lines li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line, #c9d1dc);
+}
+.cost-lines li:last-child {
+  border-bottom: 0;
+}
+.cl-name {
+  grid-column: 1 / 2;
+  font-weight: 600;
+}
+.cl-sum {
+  grid-column: 2 / 3;
+  grid-row: 1 / 3;
+  text-align: right;
+  font-size: 1.1rem;
+  white-space: nowrap;
+}
+.cl-num {
+  grid-column: 1 / 2;
+  color: var(--muted, #44505f);
+}
+.cl-how {
+  display: inline-block;
+  justify-self: start;
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  border: 2px solid var(--ink);
+  background: #fff;
+}
+.cl-how.taxi {
+  background: var(--caution);
+}
+.cl-how.busTaxi {
+  border-style: dashed;
+}
+.cost-lines li {
+  grid-template-areas: "name sum" "how sum" "num sum";
+}
+.cl-name {
+  grid-area: name;
+}
+.cl-how {
+  grid-area: how;
+}
+.cl-num {
+  grid-area: num;
+}
+.cl-sum {
+  grid-area: sum;
+}
+
+/* 移動の種類（往復・片道） */
+.legs {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 4px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+}
+.legs button {
+  flex: 1;
+  min-height: 44px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: none;
+}
+.legs button.on {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* 図形まわりの仕上げ：記号と文字の中心をそろえ、余白を確保する */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 6px;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+.chip > [aria-hidden="true"] {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.1em;
+}
+.rescue .alt-after {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.rescue h4 b {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 10px;
+  border-radius: 6px;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+.rescue .rec {
+  border-radius: 6px;
+  line-height: 1.4;
+}
+.help-btn {
+  display: inline-grid;
+  place-items: center;
+}
+.tab-x {
+  display: inline-grid;
+  place-items: center;
+}
+.cl-how {
+  line-height: 1.5;
+}
+.trip-sum span {
+  line-height: 1.4;
+}
+
+/* 記号は図形で描く：丸や四角の中心にそろえる */
+.glyph {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  flex: none;
+  overflow: visible;
+  vertical-align: -0.14em;
+}
+.mark .glyph {
+  vertical-align: 0;
+}
+.mark .glyph {
+  font-size: 1.8rem;
+}
+.tab-mark .glyph {
+  font-size: 1.15rem;
+  vertical-align: 0;
+}
+.chip .glyph {
+  font-size: 1.1em;
+}
+.help-btn .glyph {
+  font-size: 1.1rem;
+}
+.tab-x .glyph {
+  font-size: 1.1rem;
+}
+.tab.add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tab.add .glyph {
+  font-size: 1rem;
+}
+.chip > [aria-hidden="true"] {
+  min-width: 0;
+}
+/* 折りたたみの＋／－ */
+summary::after {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  -webkit-mask: var(--sum-icon) center / contain no-repeat;
+  mask: var(--sum-icon) center / contain no-repeat;
+  --sum-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4V20M4 12H20' stroke='black' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
+}
+details[open] > summary::after {
+  content: "";
+  --sum-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12H20' stroke='black' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
+}
+
+/* 出発・到着の小さな丸は、文字と中心をそろえる */
+.rp-label {
+  display: flex;
+  align-items: center;
+}
+.rp-label::before {
+  flex: none;
 }

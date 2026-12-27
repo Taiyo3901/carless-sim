@@ -1,11 +1,23 @@
-import { useState, type ReactNode } from "react";
+import {
+  cloneElement,
+  useId,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import type { Limits } from "../contracts";
+import { Glyph, glyphOf } from "./Glyph";
+import { MapPick } from "./MapPick";
 import {
   PLACE_GROUPS,
   busOpts,
   clock,
   filterPlaces,
   resim,
+  applyLeg,
+  legOf,
+  type Leg,
   statusView,
   type Alt,
   type Entry,
@@ -54,13 +66,76 @@ export function Icon({ tab }: { tab: Tab }) {
   );
 }
 
+// 「？」ボタン。フォーカス（タップ）で説明が開き、フォーカスが外れるか Esc で閉じる。
+function useHelp(name: string, text: ReactNode) {
+  const tipId = useId();
+  const [open, setOpen] = useState(false);
+  const justFocused = useRef(false);
+  const button = (
+    <button
+      type="button"
+      className="help-btn"
+      aria-label={`${name}の説明`}
+      aria-expanded={open}
+      aria-controls={tipId}
+      onFocus={() => {
+        justFocused.current = true;
+        setTimeout(() => (justFocused.current = false), 300);
+        setOpen(true);
+      }}
+      onBlur={() => setOpen(false)}
+      onClick={() => {
+        if (!justFocused.current) setOpen((o) => !o);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setOpen(false);
+      }}
+    >
+      <Glyph kind="question" />
+    </button>
+  );
+  const tip = open ? (
+    <p className="help-tip" id={tipId} role="note">
+      {text}
+    </p>
+  ) : null;
+  return { button, tip, tipId, open };
+}
+
+// 見出しに「？」を付けた入力欄。children は id を受け取れる 1 つの入力部品。
+export function Field(props: {
+  label: string;
+  help?: ReactNode;
+  className?: string;
+  children: ReactElement<{ id?: string; "aria-describedby"?: string }>;
+}) {
+  const id = useId();
+  const h = useHelp(props.label, props.help);
+  return (
+    <div className={"field " + (props.className ?? "")}>
+      <div className="field-head">
+        <label htmlFor={id}>{props.label}</label>
+        {props.help ? h.button : null}
+      </div>
+      {props.help ? h.tip : null}
+      {cloneElement(props.children, {
+        id,
+        "aria-describedby": h.open ? h.tipId : undefined,
+      })}
+    </div>
+  );
+}
+
 // チェック欄。どの行も、左端に同じ大きさの四角が縦一列に並ぶ。
 export function Check(props: {
   checked: boolean;
   onChange: (v: boolean) => void;
   children: ReactNode;
+  help?: ReactNode;
+  name?: string;
 }) {
-  return (
+  const h = useHelp(props.name ?? "この項目", props.help);
+  const box = (
     <label className="chk">
       <input
         type="checkbox"
@@ -81,25 +156,43 @@ export function Check(props: {
       <span className="txt">{props.children}</span>
     </label>
   );
+  if (!props.help) return box;
+  return (
+    <div>
+      <div className="chk-row">
+        {box}
+        {h.button}
+      </div>
+      {h.tip}
+    </div>
+  );
 }
 
 // 場所の選択。名前で絞り込み、種別のボタンで範囲を狭める。
 export function PlacePicker(props: {
   label: string;
+  help?: ReactNode;
   env: Env;
   value: string;
   onChange: (id: string) => void;
+  onPoint?: (lat: number, lng: number, name: string) => string;
 }) {
   const { env, value } = props;
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
+  const [map, setMap] = useState(false);
   const [group, setGroup] = useState<PlaceGroup | "すべて">("すべて");
   const hits = open ? filterPlaces(env.items, q, group) : [];
   const SHOW = 30;
   const current = env.items.find((p) => p.id === value);
+  const h = useHelp(props.label, props.help);
   return (
     <div className="place">
-      <span className="place-label">{props.label}</span>
+      <div className="field-head">
+        <span className="place-label">{props.label}</span>
+        {props.help ? h.button : null}
+      </div>
+      {h.tip}
       <button
         type="button"
         className="place-btn"
@@ -111,7 +204,15 @@ export function PlacePicker(props: {
         </span>
         {current && <span className="place-note">{current.note}</span>}
         <span className="place-act" aria-hidden="true">
-          {open ? "閉じる ▲" : "変更 ▼"}
+          {open ? (
+            <>
+              閉じる <Glyph kind="caret-up" />
+            </>
+          ) : (
+            <>
+              変更 <Glyph kind="caret-down" />
+            </>
+          )}
         </span>
       </button>
       {open && (
@@ -120,6 +221,42 @@ export function PlacePicker(props: {
           role="group"
           aria-label={`${props.label}を選ぶ`}
         >
+          <button
+            type="button"
+            className="mapopen"
+            aria-expanded={map}
+            onClick={() => setMap(!map)}
+          >
+            {map ? (
+              <>
+                地図を閉じる <Glyph kind="caret-up" />
+              </>
+            ) : (
+              <>
+                地図でピンを打って選ぶ <Glyph kind="caret-down" />
+              </>
+            )}
+          </button>
+          {map && (
+            <MapPick
+              env={env}
+              value={value}
+              onPoint={
+                props.onPoint &&
+                ((lat, lng, name) => {
+                  props.onChange(props.onPoint!(lat, lng, name));
+                  setOpen(false);
+                  setQ("");
+                })
+              }
+              onPick={(id) => {
+                props.onChange(id);
+                setOpen(false);
+                setQ("");
+              }}
+              onClose={() => setMap(false)}
+            />
+          )}
           <input
             type="search"
             autoComplete="off"
@@ -158,6 +295,9 @@ export function PlacePicker(props: {
               </li>
             ))}
           </ul>
+          <p className="note">
+            住所での検索は、外部の住所検索を使わない方針のため対応していません。名前か地図で選べます。
+          </p>
           <p className="note" role="status">
             {hits.length
               ? hits.length > SHOW
@@ -200,10 +340,13 @@ function BusPicker({ ctx, which }: { ctx: PickCtx; which: "out" | "in" }) {
   const hi = Math.min(list.length, at + 3 + after);
   const rows = list.slice(lo, hi).map((b) => ({
     b,
-    x: resim(entry, {}, limits, extra, {
-      out: which === "out" ? b.id : r.pickOut,
-      in: which === "in" ? b.id : r.pickIn,
-    }),
+    x: applyLeg(
+      r,
+      resim(entry, {}, limits, extra, {
+        out: which === "out" ? b.id : r.pickOut,
+        in: which === "in" ? b.id : r.pickIn,
+      }),
+    ),
   }));
   const name = which === "out" ? "行き" : "帰り";
   return (
@@ -215,12 +358,12 @@ function BusPicker({ ctx, which }: { ctx: PickCtx; which: "out" | "in" }) {
           className="more"
           onClick={() => setBefore(before + 3)}
         >
-          ▲ さらに前の便
+          <Glyph kind="caret-up" /> さらに前の便
         </button>
       )}
       <ul>
         {rows.map(({ b, x }) => {
-          const v = statusView(x.status);
+          const v = statusView(x.status, legOf(r));
           const on = b.id === cur;
           return (
             <li key={b.id}>
@@ -241,7 +384,7 @@ function BusPicker({ ctx, which }: { ctx: PickCtx; which: "out" | "in" }) {
                     : `運賃${b.fare.toLocaleString()}円`}
                 </span>
                 <span className={"chip " + v.tone}>
-                  <span aria-hidden="true">{v.mark}</span> {v.label}
+                  <Glyph kind={glyphOf(v.mark)} /> {v.label}
                   {which === "in" && x.waitMin !== null
                     ? `（待機${x.waitMin}分）`
                     : ""}
@@ -258,7 +401,7 @@ function BusPicker({ ctx, which }: { ctx: PickCtx; which: "out" | "in" }) {
           className="more"
           onClick={() => setAfter(after + 3)}
         >
-          ▼ さらに後の便
+          <Glyph kind="caret-down" /> さらに後の便
         </button>
       )}
       {r[key] && (
@@ -271,6 +414,42 @@ function BusPicker({ ctx, which }: { ctx: PickCtx; which: "out" | "in" }) {
         </button>
       )}
     </div>
+  );
+}
+
+// 「1本前／1本後」：乗換案内アプリと同じく、隣の便へ 1 つずつ動かす。
+function Step({ ctx, which }: { ctx: PickCtx; which: "out" | "in" }) {
+  const { entry, row: r, onChange } = ctx;
+  const key = which === "out" ? "pickOut" : "pickIn";
+  const cur =
+    r[key] ??
+    (which === "out" ? entry.result.outbound?.id : entry.result.inbound?.id);
+  const list = busOpts(
+    which === "out" ? entry.candidates.out : entry.candidates.back,
+    cur,
+  );
+  const at = list.findIndex((b) => b.id === cur);
+  if (at < 0) return null;
+  const name = which === "out" ? "行き" : "帰り";
+  return (
+    <span className="step">
+      <button
+        type="button"
+        disabled={at === 0}
+        aria-label={`${name}を1本前の便にする`}
+        onClick={() => onChange({ [key]: list[at - 1].id })}
+      >
+        ◀ 1本前
+      </button>
+      <button
+        type="button"
+        disabled={at === list.length - 1}
+        aria-label={`${name}を1本後の便にする`}
+        onClick={() => onChange({ [key]: list[at + 1].id })}
+      >
+        1本後 ▶
+      </button>
+    </span>
   );
 }
 
@@ -308,7 +487,7 @@ export function Route({
                   onClick={() => setOpen(open === pick ? null : pick)}
                 >
                   <time>{clock(s.t)}</time>
-                  <span aria-hidden="true">{open === pick ? "▲" : "▼"}</span>
+                  <Glyph kind={open === pick ? "caret-up" : "caret-down"} />
                 </button>
               ) : (
                 <time>{clock(s.t)}</time>
@@ -318,8 +497,11 @@ export function Route({
                 <strong>{s.title}</strong>
                 {s.sub && <span>{s.sub}</span>}
                 {flag && s.problem && s.link === "wait" && (
-                  <span className="flag">▲ {flag}</span>
+                  <span className="flag">
+                    <Glyph kind="triangle-fill" /> {flag}
+                  </span>
                 )}
+                {pick && picker && <Step ctx={picker} which={pick} />}
               </div>
               {pick && picker && open === pick && (
                 <div className="picker-row">
@@ -330,9 +512,6 @@ export function Route({
           );
         })}
       </ol>
-      {picker && stops.some((s) => s.pick) && (
-        <p className="note">枠で囲んだ時刻を押すと、前後の便に変更できます。</p>
-      )}
     </>
   );
 }
@@ -365,7 +544,8 @@ export function TroubleBox({ t }: { t: Trouble }) {
               上限 <strong>{g.limit}分</strong>
             </span>
             <span className="over">
-              ▲ <strong>{g.value - g.limit}分</strong>超過
+              <Glyph kind="triangle-fill" />{" "}
+              <strong>{g.value - g.limit}分</strong>超過
             </span>
           </p>
         </div>
@@ -377,6 +557,7 @@ export function TroubleBox({ t }: { t: Trouble }) {
 // 代替案。再判定で成立した案だけを出し、押すと設定に反映する。
 export function Alternatives(props: {
   alts: Alt[];
+  leg?: Leg;
   onApply: (a: Alt) => void;
 }) {
   const { alts } = props;
@@ -394,7 +575,7 @@ export function Alternatives(props: {
       </h4>
       <ol>
         {alts.map((a, i) => {
-          const v = a.status ? statusView(a.status) : null;
+          const v = a.status ? statusView(a.status, props.leg) : null;
           return (
             <li key={a.id} className={i === 0 ? "best" : undefined}>
               {i === 0 && <span className="rec">おすすめ</span>}
@@ -404,7 +585,7 @@ export function Alternatives(props: {
                 <p className="alt-after">
                   適用後：
                   <span className={"chip " + v.tone}>
-                    <span aria-hidden="true">{v.mark}</span> {v.label}
+                    <Glyph kind={glyphOf(v.mark)} /> {v.label}
                   </span>
                   {a.wait != null && <> 復路の待機 {a.wait}分</>}
                 </p>

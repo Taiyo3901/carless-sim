@@ -32,8 +32,9 @@ describe("配色の明暗差", () => {
     ["mute", "ground", "補足文字と背景"],
     ["mute", "plate", "補足文字と標識板"],
     ["mute", "band", "補足文字と判定の帯"],
-    ["ink", "sign", "黄の面の文字"],
-    ["sign", "ink", "紺黒の面の黄"],
+    ["ink", "accent", "淡い青の面の文字"],
+    ["accent", "ink", "紺の面の淡い青"],
+    ["ink", "caution", "要予約の面の文字"],
     ["ink", "off", "無効状態の文字"],
     ["mute", "off", "無効状態の補足"],
     ["hard", "hard-bg", "困難の表示"],
@@ -49,15 +50,5 @@ describe("配色の明暗差", () => {
   it.each(["plate", "band", "ground"])("境界線は %s に対して3:1以上", (bg) => {
     expect(ratio(color("line"), color(bg))).toBeGreaterThanOrEqual(3);
     expect(ratio(color("rule"), color(bg))).toBeGreaterThanOrEqual(3);
-  });
-  it("黄は白地や薄い地の上で線や文字に使わない", () => {
-    // 黄と白の明暗差は小さく、水晶体が黄ばむと判別しにくい
-    expect(ratio(color("sign"), white)).toBeLessThan(3);
-    const risky =
-      css.match(
-        /(?:color|border[a-z-]*|background-image):[^;]*var\(--sign\)/g,
-      ) ?? [];
-    // 黄を文字色・枠に使うのは、紺黒の地の上（上部バー・選択中・チェック）だけ
-    expect(risky.length).toBeLessThanOrEqual(6);
   });
 });

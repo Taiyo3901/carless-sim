@@ -17,6 +17,7 @@ import {
   type Api,
   type Draft,
 } from "../engine/household";
+import { createSearch, type Category } from "../engine/search";
 
 // ---- 外出の行 ----
 
@@ -25,7 +26,14 @@ export const kindLabel = (k: string) => (k === "買い物" ? "ショッピング
 export const defaultStay = (kind: string) => (kind === "通院" ? 90 : 45);
 export const STAYS = [15, 30, 45, 60, 90, 120, 150, 180];
 
+export type Leg = "round" | "one";
+export const LEG_LABEL: Record<Leg, string> = {
+  round: "往復",
+  one: "片道",
+};
+export const legOf = (r: { leg?: Leg }): Leg => r.leg ?? "round";
 export type Row = Draft & {
+  leg?: Leg; // 往復・片道。未指定は往復
   pickOut?: string; // 本人が選んだ往路の便（経路ID）。未指定なら自動
   pickIn?: string; // 本人が選んだ復路の便（経路ID）
   fresh?: boolean; // 追加直後
@@ -121,6 +129,13 @@ const GROUP_OF: Record<string, PlaceGroup> = {
   bench: "その他",
   toilets: "その他",
 };
+export type MapPoint = {
+  id: string;
+  name: string;
+  group: PlaceGroup;
+  lat: number;
+  lng: number;
+};
 export type PlaceItem = {
   id: string;
   name: string;
@@ -131,8 +146,67 @@ export type PlaceItem = {
 const norm = (s: string) =>
   s.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
 
-export function makeEnv(api: Api) {
+// ---- 地図で打った地点 ----
+// 徒歩の経路は収録施設だけが事前計算されている。打った地点は直線距離×1.3の推計で、
+// 実測ではない。座標は端末内のメモリだけで扱う。
+export type CustomPoint = {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+};
+const DETOUR = 1.3;
+const CUSTOM_REACH_M = 2000;
+const rad = Math.PI / 180;
+function straight(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number },
+) {
+  const h =
+    Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 +
+    Math.cos(a.lat * rad) *
+      Math.cos(b.lat * rad) *
+      Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
+  return 12742000 * Math.asin(Math.sqrt(Math.min(1, h)));
+}
+export function nearestStopName(api: Api, p: { lat: number; lng: number }) {
+  let best: { name: string; d: number } | null = null;
+  for (const s of api.stops) {
+    const d = straight(p, s);
+    if (!best || d < best.d) best = { name: s.name, d };
+  }
+  return best?.name ?? "";
+}
+/** 打った地点を施設として加えた検索器。徒歩は直線距離×1.3の推計。 */
+export function withPoints(api: Api, custom: CustomPoint[]): Api {
+  if (!custom.length) return api;
+  const items = custom.map((c) => {
+    const walk: Record<string, number> = {};
+    for (const s of api.stops) {
+      const m = Math.round(straight(c, s) * DETOUR);
+      if (m <= CUSTOM_REACH_M) walk[s.id] = m;
+    }
+    return {
+      id: c.id,
+      name: c.name,
+      lat: c.lat,
+      lng: c.lng,
+      category: "other" as unknown as Category,
+      hours: "",
+      walk,
+      fromStop: { ...walk },
+    };
+  });
+  return createSearch(api.feeds, {
+    ...api.osm,
+    items: [...api.osm.items, ...items],
+  });
+}
+
+export function makeEnv(api: Api, custom: CustomPoint[] = []) {
   const places = locations(api);
+  for (const c of custom)
+    places.set(c.id, { name: c.name, label: c.name, ids: c.id });
   const facility = new Map(api.osm.items.map((x) => [x.id, x]));
   const stop = new Map(
     api.stops.map((s) => [
@@ -140,11 +214,24 @@ export function makeEnv(api: Api) {
       s.name + (s.platform ? "（" + s.platform + "）" : ""),
     ]),
   );
+  const customIds = new Set(custom.map((c) => c.id));
   const items: PlaceItem[] = [...places].map(([id, p]) => {
     const f = facility.get(id);
-    const note = p.label.startsWith(p.name)
-      ? p.label.slice(p.name.length).replace(/^ · /, "")
-      : p.label;
+    if (customIds.has(id))
+      return {
+        id,
+        name: p.name,
+        group: "その他" as PlaceGroup,
+        note: "地図で指定",
+        hay: norm(p.name),
+      };
+    const note = (
+      p.label.startsWith(p.name)
+        ? p.label.slice(p.name.length).replace(/^ · /, "")
+        : p.label
+    )
+      .replace(/\s*-?\d+\.\d+\s*,\s*-?\d+\.\d+/, "")
+      .trim();
     return {
       id,
       name: p.name,
@@ -153,6 +240,30 @@ export function makeEnv(api: Api) {
       hay: norm(p.name + note),
     };
   });
+  const stopPos = new Map(api.stops.map((x) => [x.id, x]));
+  const customPos = new Map(custom.map((c) => [c.id, c]));
+  // 地点の座標（収録地点・バス停・地図で打った地点）。距離の目安にだけ使う
+  const pos = (id: string) => {
+    const ids = places.get(id)?.ids ?? id;
+    for (const x of Array.isArray(ids) ? ids : [ids]) {
+      const q = customPos.get(x) ?? facility.get(x) ?? stopPos.get(x);
+      if (q) return { lat: q.lat, lng: q.lng };
+    }
+    return null;
+  };
+  // 地図に描く点（収録済みの地点だけ。住所は扱わない）
+  const points: MapPoint[] = [];
+  for (const it of items) {
+    const q = facility.get(it.id) ?? stopPos.get(it.id);
+    if (q)
+      points.push({
+        id: it.id,
+        name: it.name,
+        group: it.group,
+        lat: q.lat,
+        lng: q.lng,
+      });
+  }
   const feedRange = api.feeds.reduce(
     (a, f) => ({
       min: !a.min || f.start < a.min ? f.start : a.min,
@@ -164,9 +275,11 @@ export function makeEnv(api: Api) {
     api,
     places,
     items,
+    points,
     feedRange,
     stopName: (id: string) => stop.get(id) ?? id,
     placeName: (id: string) => places.get(id)?.name ?? "",
+    pos,
   };
 }
 export type Env = ReturnType<typeof makeEnv>;
@@ -205,6 +318,30 @@ function compute(env: Env, r: Row, limits: Limits): Entry | null {
     return null;
   }
 }
+/**
+ * 往復の判定結果を、片道の外出向けに読み替える。
+ * 片道：出発から到着まで、希望時刻までに着く便が見つかれば成立する。帰りは見ない。
+ */
+export function applyLeg(r: Pick<Row, "leg">, res: Result): Result {
+  if (legOf(r) === "round") return res;
+  const o = res.outbound;
+  if (!o) return res;
+  return {
+    ...res,
+    status: o.reservation === "none" ? "ok" : "conditional",
+    reason:
+      o.reservation === "none"
+        ? "設定条件内で移動できます"
+        : o.reservation === "required"
+          ? "予約が必要です"
+          : "予約条件を確認してください",
+    inbound: null,
+    home: null,
+    waitMin: null,
+    fare: o.fare,
+  };
+}
+
 export function report(env: Env, r: Row, limits: Limits): Entry | null {
   if (rowIssue(r)) return null;
   const key = JSON.stringify([
@@ -219,12 +356,17 @@ export function report(env: Env, r: Row, limits: Limits): Entry | null {
     r.important,
     r.fixedStart,
     r.extraMin,
+    legOf(r),
     r.pickOut,
     r.pickIn,
     limits,
   ]);
   if (cache.has(key)) return cache.get(key)!;
-  const entry = compute(env, r, limits);
+  const raw = compute(env, r, limits);
+  const entry =
+    raw && legOf(r) !== "round"
+      ? { ...raw, result: applyLeg(r, raw.result) }
+      : raw;
   if (cache.size > 300) cache.clear();
   cache.set(key, entry);
   return entry;
@@ -276,10 +418,14 @@ export function resim(
 // ---- 表示 ----
 
 type View = { label: string; mark: string; tone: string };
-export function statusView(s: Status): View {
+export function statusView(s: Status, leg: Leg = "round"): View {
   switch (s) {
     case "ok":
-      return { label: "往復可能", mark: "○", tone: "ok" };
+      return {
+        label: leg === "one" ? "片道可能" : "往復可能",
+        mark: "○",
+        tone: "ok",
+      };
     case "conditional":
       return { label: "要予約", mark: "△", tone: "warn" };
     case "return_hard":
@@ -293,12 +439,13 @@ export function statusView(s: Status): View {
   }
 }
 
-export function reasonText(r: Result, l: Limits): string {
+export function reasonText(r: Result, l: Limits, leg: Leg = "round"): string {
+  const way = leg === "one" ? "片道で移動可能" : "往復可能";
   switch (r.status) {
     case "ok":
-      return "設定条件内で往復可能";
+      return `設定条件内で${way}`;
     case "conditional":
-      return "往復可能（予約が前提）";
+      return `${way}（予約が前提）`;
     case "return_hard":
       return r.waitMin !== null && r.waitMin > l.maxWaitMin
         ? `復路の待機が上限を${r.waitMin - l.maxWaitMin}分超過`
@@ -385,7 +532,7 @@ export function summarize(
   const issues = rows.flatMap((r, i) =>
     r.important && st[i] !== "ok" ? [`${r.label}：${reason(i)}`] : [],
   );
-  const parts = [`外出${total}件のうち、${ok}件が設定条件内で往復可能です。`];
+  const parts = [`外出${total}件のうち、${ok}件が設定条件内で成立します。`];
   if (conditional) parts.push(`要予約が${conditional}件あります。`);
   if (hard) parts.push(`${hard}件は条件を満たす便がありません。`);
   if (unknown) parts.push(`${unknown}件は判定できません。`);
@@ -434,7 +581,7 @@ export const EMPTY_MONEY: Money = {
   monthlyFuel: 0,
   monthlyReplacementReserve: 0,
   retained: 0,
-  taxiOneWay: 2000,
+  taxiOneWay: 0, // 0は距離から自動
 };
 export function vehicleMonthly(m: Money) {
   try {
@@ -472,6 +619,96 @@ export function taxiRides(saving: number | null, oneWay: number) {
   return saving !== null && oneWay > 0
     ? Math.floor(Math.max(0, saving) / oneWay)
     : null;
+}
+
+// ---- タクシー運賃の目安 ----
+// 山形地区の上限運賃（普通車・距離制）。東北運輸局が令和8年2月19日に公表、3月20日実施。
+export const TAXI_TARIFF = {
+  baseM: 1200,
+  base: 700,
+  stepM: 240,
+  step: 100,
+  url: "https://wwwtb.mlit.go.jp/tohoku/content/000368063.pdf",
+  published: "2026-02-19",
+  effective: "2026-03-20",
+} as const;
+/** 道なりの距離（m）から片道運賃を出す。迎車料金・深夜割増・待ち時間は含めない。 */
+export function taxiFareFor(roadMeters: number) {
+  const t = TAXI_TARIFF;
+  if (!Number.isFinite(roadMeters) || roadMeters < 0) return null;
+  return (
+    t.base + Math.max(0, Math.ceil((roadMeters - t.baseM) / t.stepM)) * t.step
+  );
+}
+/** 2地点の片道運賃。手入力の固定額があればそれを使う。座標がなければnull。 */
+export function taxiOneWayFor(
+  env: Pick<Env, "pos">,
+  r: Pick<Row, "from" | "to">,
+  fixed: number,
+) {
+  if (fixed > 0) return fixed;
+  const a = r.from ? env.pos(r.from) : null;
+  const b = r.to ? env.pos(r.to) : null;
+  if (!a || !b) return null;
+  return taxiFareFor(straight(a, b) * DETOUR);
+}
+
+export type CostLine = {
+  id: string;
+  label: string;
+  count: number;
+  how: "bus" | "busTaxi" | "taxi";
+  legs: 1 | 2;
+  perTrip: number | null;
+  monthly: number | null;
+};
+/** 外出ごとの月額。バスで往復できない外出は、タクシー往復に置き換えて見積もる。 */
+export function costLines(
+  env: Pick<Env, "pos" | "placeName">,
+  rows: Row[],
+  results: Pick<Result, "status" | "outbound" | "fare">[],
+  fixedTaxi: number,
+): CostLine[] {
+  return rows.flatMap((r, i) => {
+    if (!r.from || !r.to) return [];
+    const res = results[i];
+    const one = taxiOneWayFor(env, r, fixedTaxi);
+    const out = res?.outbound?.fare ?? null;
+    const legs = legOf(r) === "round" ? 2 : 1;
+    let how: CostLine["how"] = "taxi";
+    let perTrip: number | null = one === null ? null : one * legs;
+    if (r.taxi && legs === 1) {
+      how = "taxi";
+    } else if (r.taxi && res?.outbound) {
+      how = "busTaxi";
+      perTrip = out !== null && one !== null ? out + one : null;
+    } else if (res && (res.status === "ok" || res.status === "conditional")) {
+      how = "bus";
+      perTrip = res.fare;
+    }
+    return [
+      {
+        id: r.id,
+        label: `${env.placeName(r.from)} → ${env.placeName(r.to)}`,
+        count: r.monthlyCount,
+        how,
+        legs,
+        perTrip,
+        monthly: perTrip === null ? null : perTrip * r.monthlyCount,
+      },
+    ];
+  });
+}
+export function moneyPlan(lines: CostLine[], retained: number) {
+  const missing = lines.filter((l) => l.monthly === null);
+  const trips = lines.reduce((a, l) => a + (l.monthly ?? 0), 0);
+  return {
+    trips,
+    retained,
+    missing: missing.length,
+    taxiOnly: lines.filter((l) => l.how === "taxi").length,
+    total: missing.length ? null : trips + retained,
+  };
 }
 
 // ---- 出典と有効期間 ----
@@ -512,6 +749,7 @@ export function itinerary(
 ): Stop[] {
   const o = r.outbound;
   if (!o || r.leave === null || r.finish === null || !(speed > 0)) return [];
+  if (!o) return [];
   const mins = (m: number) => Math.ceil(m / (60 * speed));
   const fare = (p: Path) =>
     p.fare === null ? "運賃不明" : `運賃${p.fare.toLocaleString()}円`;
@@ -559,7 +797,7 @@ export function itinerary(
   leg(o, "out");
   out.push({
     t: r.finish,
-    title: "用件終了",
+    title: r.inbound || r.status === "return_hard" ? "用件終了" : "到着",
     sub: r.waitMin !== null ? `復路の待機 ${r.waitMin}分` : undefined,
     link: r.inbound ? "wait" : "none",
     problem: hard,
@@ -654,9 +892,12 @@ export function alternatives(
   const add = (a: Omit<Alt, "status" | "wait">, x?: Result) =>
     alts.push({ ...a, status: x?.status, wait: x?.waitMin });
   const speed = limits.speedMps;
+  const oneWay = legOf(r) !== "round";
+  // 片道の外出は、往復の再判定結果を片道向けに読み替えて評価する
+  const sim = (...a: Parameters<typeof resim>) => applyLeg(r, resim(...a));
 
   if ((r.pickOut || r.pickIn) && entry) {
-    const x = resim(entry, {}, limits, r.extraMin);
+    const x = sim(entry, {}, limits, r.extraMin);
     if (good(x))
       add(
         {
@@ -684,7 +925,7 @@ export function alternatives(
     const timeName = r.purpose === "通院" ? "予約時刻" : "希望到着時刻";
     let found = 0;
     for (const a of ats) {
-      const x = resim(wide, { arriveBy: a }, limits, r.extraMin);
+      const x = sim(wide, { arriveBy: a }, limits, r.extraMin);
       if (!good(x)) continue;
       add(
         {
@@ -699,10 +940,10 @@ export function alternatives(
       if (++found >= 2) break;
     }
 
-    for (const m of STAYS.filter((m) => m !== r.stayMin).sort(
+    for (const m of (oneWay ? [] : STAYS.filter((m) => m !== r.stayMin)).sort(
       (a, b) => Math.abs(a - r.stayMin) - Math.abs(b - r.stayMin),
     )) {
-      const x = resim(
+      const x = sim(
         wide,
         { arriveBy: r.arriveBy, stayMin: m },
         limits,
@@ -722,9 +963,11 @@ export function alternatives(
       break;
     }
 
-    for (const w of [45, 60, 90].filter((w) => w > limits.maxWaitMin)) {
+    for (const w of (oneWay ? [] : [45, 60, 90]).filter(
+      (w) => w > limits.maxWaitMin,
+    )) {
       const l = { ...limits, maxWaitMin: w };
-      const x = resim(wide, { arriveBy: r.arriveBy }, l, r.extraMin);
+      const x = sim(wide, { arriveBy: r.arriveBy }, l, r.extraMin);
       if (!good(x)) continue;
       add(
         {
@@ -776,18 +1019,108 @@ export function alternatives(
     break;
   }
 
-  if (cur.status === "return_hard" && cur.outbound && !r.taxi) {
+  if (oneWay && !r.taxi) {
+    add({
+      id: "taxi",
+      label: "タクシーで移動",
+      detail:
+        taxiFare > 0
+          ? `1回あたり${taxiFare.toLocaleString()}円（運賃の目安）`
+          : "費用は未算定",
+      change: "バス → タクシー",
+      row: { taxi: true },
+    });
+  } else if (cur.status === "return_hard" && cur.outbound && !r.taxi) {
     const fare = cur.outbound.fare;
     add({
       id: "taxi",
       label: "復路のみタクシーに変更",
       detail:
-        fare !== null
-          ? `1回あたり${(fare + taxiFare).toLocaleString()}円（往路バス＋タクシー片道${taxiFare.toLocaleString()}円の仮定）`
+        fare !== null && taxiFare > 0
+          ? `1回あたり${(fare + taxiFare).toLocaleString()}円（往路バス＋タクシー片道${taxiFare.toLocaleString()}円の目安）`
           : "費用は未算定",
       change: "復路 バス → タクシー",
       row: { taxi: true },
     });
   }
   return alts.slice(0, 6);
+}
+
+// ---- 料金の案内 ----
+
+export type FareLine = { label: string; amount: number | null; note?: string };
+export type FareGuide = {
+  lines: FareLine[];
+  roundTrip: number | null;
+  monthly: number | null;
+};
+// 行き・帰りの料金。帰りをタクシーにした場合は、距離から出した運賃の目安を使う。
+export function fareGuide(
+  result: Pick<Result, "outbound" | "inbound">,
+  r: Pick<Row, "taxi" | "monthlyCount" | "leg">,
+  taxiFare: number,
+): FareGuide {
+  if (legOf(r) !== "round") {
+    const fare = r.taxi
+      ? taxiFare > 0
+        ? taxiFare
+        : null
+      : (result.outbound?.fare ?? null);
+    return {
+      lines: [
+        r.taxi
+          ? { label: "タクシー", amount: fare, note: "運賃は目安" }
+          : { label: "バス", amount: fare },
+      ],
+      roundTrip: fare,
+      monthly: fare === null ? null : fare * r.monthlyCount,
+    };
+  }
+  const out = result.outbound?.fare ?? null;
+  const back = r.taxi
+    ? taxiFare > 0
+      ? taxiFare
+      : null
+    : (result.inbound?.fare ?? null);
+  const lines: FareLine[] = [
+    { label: "行き バス", amount: result.outbound ? out : null },
+    r.taxi
+      ? { label: "帰り タクシー", amount: back, note: "運賃は目安" }
+      : { label: "帰り バス", amount: result.inbound ? back : null },
+  ];
+  const roundTrip =
+    out !== null && back !== null && result.outbound ? out + back : null;
+  return {
+    lines,
+    roundTrip,
+    monthly: roundTrip === null ? null : roundTrip * r.monthlyCount,
+  };
+}
+
+// 帰りをタクシーにした外出は、帰りのバスの判定を使わない。
+export function withTaxi<T extends Result>(r: Row, result: T): T {
+  if (r.taxi && legOf(r) !== "round")
+    return {
+      ...result,
+      status: "ok",
+      outbound: null,
+      inbound: null,
+      leave: null,
+      finish: null,
+      home: null,
+      waitMin: null,
+      fare: null,
+      reason: "タクシーを利用します（運賃は目安）。",
+    };
+  if (!r.taxi || !result.outbound) return result;
+  if (result.status !== "return_hard" && result.status !== "ok") return result;
+  return {
+    ...result,
+    status: "ok",
+    inbound: null,
+    home: null,
+    waitMin: null,
+    fare: null,
+    reason: "帰りはタクシーを利用します（運賃は目安）。",
+  };
 }

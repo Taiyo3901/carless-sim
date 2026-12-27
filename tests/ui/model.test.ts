@@ -24,6 +24,10 @@ import {
   statusView,
   summarize,
   taxiRides,
+  taxiFareFor,
+  applyLeg,
+  costLines,
+  moneyPlan,
   toHHMM,
   troubleView,
 } from "../../src/ui/model";
@@ -269,5 +273,122 @@ describe("便の一覧の重複", () => {
     expect(opts.length).toBeLessThanOrEqual(all.length);
     const keep = all.at(-1)!.id;
     expect(busOpts(all, keep).some((b) => b.id === keep)).toBe(true);
+  });
+});
+
+describe("タクシー運賃の目安（山形地区の上限運賃）", () => {
+  it("初乗1.2kmまでは700円、以降は240mごとに100円", () => {
+    expect(taxiFareFor(0)).toBe(700);
+    expect(taxiFareFor(1200)).toBe(700);
+    expect(taxiFareFor(1201)).toBe(800);
+    expect(taxiFareFor(1440)).toBe(800);
+    expect(taxiFareFor(1441)).toBe(900);
+    expect(taxiFareFor(-1)).toBeNull();
+    expect(taxiFareFor(Number.NaN)).toBeNull();
+  });
+  const env = {
+    pos: (id: string) => (id === "x" ? null : { lat: 38.25, lng: 140.33 }),
+    placeName: (id: string) => id,
+  };
+  const row = (o: object) =>
+    ({
+      id: "1",
+      from: "a",
+      to: "b",
+      monthlyCount: 4,
+      taxi: false,
+      ...o,
+    }) as never;
+  const bus = (fare: number | null, status = "ok") =>
+    ({ status, outbound: { fare }, fare }) as never;
+  it("バスで往復できない外出はタクシー往復で見積もる", () => {
+    const l = costLines(env, [row({})], [bus(null, "return_hard")], 1000);
+    expect(l[0]).toMatchObject({ how: "taxi", perTrip: 2000, monthly: 8000 });
+  });
+  it("往復できる外出はバス運賃、帰りだけタクシーは往路バス＋片道", () => {
+    expect(costLines(env, [row({})], [bus(600)], 0)[0]).toMatchObject({
+      how: "bus",
+      monthly: 2400,
+    });
+    expect(
+      costLines(env, [row({ taxi: true })], [bus(300)], 1000)[0],
+    ).toMatchObject({ how: "busTaxi", perTrip: 1300 });
+  });
+  it("座標が無く固定額もないと未算定になり、総額を確定しない", () => {
+    const l = costLines(env, [row({ to: "x" })], [bus(null, "unknown")], 0);
+    expect(l[0].monthly).toBeNull();
+    expect(moneyPlan(l, 0).total).toBeNull();
+  });
+  it("未設定の外出は含めず、保有車両の費用を足す", () => {
+    expect(costLines(env, [row({ from: "" })], [bus(500)], 0)).toEqual([]);
+    const l = costLines(env, [row({})], [bus(500)], 0);
+    expect(moneyPlan(l, 10000).total).toBe(12000);
+  });
+});
+
+describe("片道の外出", () => {
+  const base = (o: object = {}) =>
+    ({
+      outingId: "1",
+      status: "return_hard",
+      reason: "",
+      outbound: { fare: 200, reservation: "none" },
+      inbound: null,
+      leave: 500,
+      finish: 700,
+      home: null,
+      waitMin: null,
+      fare: null,
+      ...o,
+    }) as never;
+
+  it("往復のままなら結果を変えない", () => {
+    const r = base();
+    expect(applyLeg({}, r)).toBe(r);
+  });
+  it("片道は、往路があれば帰りの有無にかかわらず成立する", () => {
+    expect(applyLeg({ leg: "one" }, base())).toMatchObject({
+      status: "ok",
+      inbound: null,
+      fare: 200,
+    });
+  });
+  it("片道で予約が必要な便は、要予約になる", () => {
+    const r = base({ outbound: { fare: 200, reservation: "required" } });
+    expect(applyLeg({ leg: "one" }, r).status).toBe("conditional");
+  });
+  it("片道で往路がなければ、元の判定のまま", () => {
+    const r = base({ outbound: null, status: "outbound_hard" });
+    expect(applyLeg({ leg: "one" }, r)).toBe(r);
+  });
+  it("片道の月額は、片道運賃×回数。バスが無理ならタクシー片道", () => {
+    const env = {
+      pos: () => ({ lat: 38.25, lng: 140.33 }),
+      placeName: (i: string) => i,
+    };
+    const rows = [
+      { id: "1", from: "a", to: "b", monthlyCount: 4, taxi: false, leg: "one" },
+    ] as never;
+    const l = costLines(
+      env,
+      rows,
+      [{ status: "ok", outbound: { fare: 200 }, fare: 200 }] as never,
+      0,
+    );
+    expect(l[0]).toMatchObject({ how: "bus", legs: 1, monthly: 800 });
+    const t = costLines(
+      env,
+      rows,
+      [{ status: "outbound_hard", outbound: null, fare: null }] as never,
+      1000,
+    );
+    expect(t[0]).toMatchObject({ how: "taxi", legs: 1, monthly: 4000 });
+    const k = costLines(
+      env,
+      [{ ...(rows as never as object[])[0], taxi: true }] as never,
+      [{ status: "ok", outbound: { fare: 200 }, fare: 200 }] as never,
+      1000,
+    );
+    expect(k[0]).toMatchObject({ how: "taxi", legs: 1, monthly: 4000 });
   });
 });
